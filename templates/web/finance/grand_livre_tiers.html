@@ -1,0 +1,119 @@
+{% extends "web/base.html" %}
+{% block title %}Grand Livre Tiers — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+
+<div class="ph">
+  <div>
+    <div class="ph-title">Grand Livre Tiers</div>
+    <div class="ph-sub">Détail des mouvements par tiers — Clients & Fournisseurs</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:balance-tiers' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-balance-scale"></i> Balance Tiers</a>
+    <a href="{% url 'web:grand-livre' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-book-open"></i> Grand Livre Comptes</a>
+  </div>
+</div>
+
+<!-- Filtres -->
+<div class="card" style="margin-bottom:14px">
+  <div class="card-body" style="padding:14px">
+    <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+      <div class="form-group" style="margin:0">
+        <label style="font-size:11px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">Type de tiers</label>
+        <select name="type" style="width:180px" onchange="this.form.submit()">
+          <option value="">Tous</option>
+          {% for v,l in type_choices %}<option value="{{ v }}" {% if type_filter == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label style="font-size:11px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">Tiers spécifique</label>
+        <input type="text" name="tiers" value="{{ tiers_filtre }}" placeholder="Code tiers ex: CLI-00001" style="width:180px">
+      </div>
+      <div class="form-group" style="margin:0">
+        <label style="font-size:11px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">Du</label>
+        <input type="date" name="date_debut" value="{{ request.GET.date_debut }}" style="width:140px">
+      </div>
+      <div class="form-group" style="margin:0">
+        <label style="font-size:11px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">Au</label>
+        <input type="date" name="date_fin" value="{{ request.GET.date_fin }}" style="width:140px">
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-filter"></i> Filtrer</button>
+      <a href="{% url 'web:grand-livre-tiers' %}" class="btn btn-ghost btn-sm">Réinitialiser</a>
+    </form>
+  </div>
+</div>
+
+{% if grand_livre_tiers %}
+  {% for tiers in grand_livre_tiers %}
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-header" style="background:{% if tiers.type == 'client' %}#f0f4ff{% elif tiers.type == 'fournisseur' %}#fff8f0{% else %}#fafafa{% endif %}">
+      <div class="card-title">
+        <span class="ref">{{ tiers.code }}</span>
+        <span style="margin-left:10px;font-weight:700">{{ tiers.nom }}</span>
+        <span class="badge {% if tiers.type == 'client' %}b-primary{% elif tiers.type == 'fournisseur' %}b-warning{% else %}b-muted{% endif %}" style="margin-left:8px;font-size:10px">
+          {{ tiers.type }}
+        </span>
+      </div>
+      <div style="display:flex;gap:16px;font-size:12px;font-weight:600">
+        <span>Débit : <strong class="c-success">{{ tiers.total_debit|floatformat:0 }}</strong></span>
+        <span>Crédit : <strong class="c-danger">{{ tiers.total_credit|floatformat:0 }}</strong></span>
+        <span>Solde :
+          <strong style="color:{% if tiers.solde >= 0 %}var(--success){% else %}var(--danger){% endif %}">
+            {{ tiers.solde|floatformat:0 }}
+            {% if tiers.solde >= 0 %}(débiteur){% else %}(créditeur){% endif %}
+          </strong>
+        </span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:90px">Date</th>
+            <th style="width:60px">Jnl</th>
+            <th style="width:130px">N° Pièce</th>
+            <th style="width:120px">Compte</th>
+            <th>Libellé</th>
+            <th class="text-right" style="width:110px">Débit</th>
+            <th class="text-right" style="width:110px">Crédit</th>
+            <th class="text-right" style="width:120px">Solde cumulé</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for l in tiers.lignes %}
+          <tr>
+            <td style="font-size:12px;color:var(--text-muted)">{{ l.date|date:"d/m/Y" }}</td>
+            <td><span class="badge b-muted" style="font-size:10px">{{ l.journal }}</span></td>
+            <td class="ref" style="font-size:12px">{{ l.numero }}</td>
+            <td style="font-size:11px;color:var(--text-muted)">{{ l.compte_numero }}</td>
+            <td style="font-size:12px">{{ l.libelle|truncatechars:50 }}</td>
+            <td class="text-right" style="font-size:12px">{% if l.debit %}<span class="c-success">{{ l.debit|floatformat:0 }}</span>{% endif %}</td>
+            <td class="text-right" style="font-size:12px">{% if l.credit %}<span class="c-danger">{{ l.credit|floatformat:0 }}</span>{% endif %}</td>
+            <td class="text-right fw6" style="font-size:12px;color:{% if l.solde_cumul >= 0 %}var(--success){% else %}var(--danger){% endif %}">
+              {{ l.solde_cumul|floatformat:0 }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr style="background:#f5f5fa;font-weight:700;font-size:12px">
+            <td colspan="5" style="text-align:right;padding-right:8px">Totaux {{ tiers.nom }}</td>
+            <td class="text-right c-success">{{ tiers.total_debit|floatformat:0 }}</td>
+            <td class="text-right c-danger">{{ tiers.total_credit|floatformat:0 }}</td>
+            <td class="text-right" style="color:{% if tiers.solde >= 0 %}var(--success){% else %}var(--danger){% endif %}">{{ tiers.solde|floatformat:0 }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="card">
+    <div class="empty" style="padding:40px;text-align:center">
+      <i class="fa-solid fa-book-open" style="font-size:36px;opacity:.3;margin-bottom:12px;display:block"></i>
+      <div style="font-weight:600;margin-bottom:6px">Aucun mouvement tiers</div>
+      <div class="c-muted" style="font-size:13px">Sélectionnez des filtres ou vérifiez que des écritures avec tiers sont validées.</div>
+    </div>
+  </div>
+{% endif %}
+
+{% endblock %}

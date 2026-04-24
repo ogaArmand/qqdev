@@ -1,0 +1,40 @@
+# ── Core
+Django==4.2.13
+python-decouple==3.8
+
+# ── Base de données
+psycopg2-binary==2.9.9
+
+# ── API REST
+djangorestframework==3.15.2
+djangorestframework-simplejwt==5.3.1
+django-cors-headers==4.3.1
+django-filter==24.2
+drf-spectacular==0.27.2
+
+# ── Auth / Champs
+django-phonenumber-field==7.3.0
+phonenumbers==8.13.39
+Pillow==10.4.0
+
+# ── Celery + Redis
+celery==5.4.0
+redis==5.0.7
+django-celery-beat==2.6.0
+django-celery-results==2.5.1
+
+# ── PDF
+weasyprint==68.1
+
+# ── Dates
+python-dateutil==2.8.2
+
+# ── Email
+django-anymail==10.3
+
+# ── Serveur
+gunicorn==22.0.0
+waitress==3.0.2
+
+# ── Dev
+django-extensions==3.2.3

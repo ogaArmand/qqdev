@@ -1,0 +1,36 @@
+{% extends "web/base.html" %}
+{% block title %}Bilan — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph"><div><div class="ph-title">Bilan</div><div class="ph-sub">OHADA — {% if periode_sel %}{{ periode_sel.nom }}{% elif exercice_sel %}{{ exercice_sel.nom }}{% else %}Toutes périodes{% endif %}</div></div>
+  <form method="get" style="display:flex;gap:8px">
+    <select name="exercice" style="width:160px" onchange="this.form.submit()">
+      <option value="">Exercice…</option>
+      {% for ex in exercices %}<option value="{{ ex.pk }}" {% if exercice_sel.pk == ex.pk %}selected{% endif %}>{{ ex.nom }}</option>{% endfor %}
+    </select>
+    <select name="periode" style="width:180px" onchange="this.form.submit()">
+      <option value="">Période…</option>
+      {% for p in periodes %}<option value="{{ p.pk }}" {% if periode_sel.pk == p.pk %}selected{% endif %}>{{ p.nom }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+<div class="g2">
+  <div class="card">
+    <div class="card-header"><div class="card-title">ACTIF</div><span class="fw8">{{ bilan.total_actif|floatformat:0 }} FCFA</span></div>
+    <div class="table-wrap"><table><thead><tr><th>N°</th><th>Libellé</th><th class="text-right">Solde</th></tr></thead>
+    <tbody>{% for l in bilan.actifs %}<tr><td class="ref">{{ l.numero }}</td><td>{{ l.nom }}</td><td class="text-right fw6">{{ l.solde|floatformat:0 }}</td></tr>{% endfor %}</tbody>
+    <tfoot><tr style="background:#f0f2f5;font-weight:700"><td colspan="2">TOTAL ACTIF</td><td class="text-right">{{ bilan.total_actif|floatformat:0 }}</td></tr></tfoot>
+    </table></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">PASSIF</div><span class="fw8">{{ bilan.total_passif_general|floatformat:0 }} FCFA</span></div>
+    <div class="table-wrap"><table><thead><tr><th>N°</th><th>Libellé</th><th class="text-right">Solde</th></tr></thead>
+    <tbody>
+    {% for l in bilan.capitaux %}<tr style="background:rgba(125,17,40,.03)"><td class="ref">{{ l.numero }}</td><td>{{ l.nom }}</td><td class="text-right fw6 c-bordeaux">{{ l.solde|floatformat:0 }}</td></tr>{% endfor %}
+    {% for l in bilan.passifs %}<tr><td class="ref">{{ l.numero }}</td><td>{{ l.nom }}</td><td class="text-right fw6">{{ l.solde|floatformat:0 }}</td></tr>{% endfor %}
+    </tbody>
+    <tfoot><tr style="background:#f0f2f5;font-weight:700"><td colspan="2">TOTAL PASSIF</td><td class="text-right">{{ bilan.total_passif_general|floatformat:0 }}</td></tr></tfoot>
+    </table></div>
+    {% if not bilan.equilibre %}<div class="alert alert-danger" style="margin:12px"><i class="fa-solid fa-triangle-exclamation"></i> Bilan déséquilibré</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

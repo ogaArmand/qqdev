@@ -1,0 +1,78 @@
+{% extends "web/base.html" %}
+{% block title %}Stock — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div><div class="ph-title">Stock Équipements</div><div class="ph-sub">Inventaire — {{ total }} équipements total</div></div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:stock-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-list"></i> Inventaire</a>
+    <a href="{% url 'web:stock-create' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Ajouter</a>
+  </div>
+</div>
+<div class="kpi-grid">
+  <div class="kpi" style="--kpi-c:#0f9b6e;--kpi-bg:#e8f7f2">
+    <div class="kpi-top"><div class="kpi-label">Disponibles</div><div class="kpi-icon"><i class="fa-solid fa-check-circle"></i></div></div>
+    <div class="kpi-value">{{ disponibles }}</div>
+  </div>
+  <div class="kpi" style="--kpi-c:#2563eb;--kpi-bg:#eff4ff">
+    <div class="kpi-top"><div class="kpi-label">Déployés chez clients</div><div class="kpi-icon"><i class="fa-solid fa-satellite-dish"></i></div></div>
+    <div class="kpi-value">{{ deployes }}</div>
+  </div>
+  <div class="kpi" style="--kpi-c:#d97706;--kpi-bg:#fef3e2">
+    <div class="kpi-top"><div class="kpi-label">En SAV / maintenance</div><div class="kpi-icon"><i class="fa-solid fa-screwdriver-wrench"></i></div></div>
+    <div class="kpi-value">{{ sav }}</div>
+  </div>
+  <div class="kpi" style="--kpi-c:{% if alertes %}#dc2626{% else %}#0f9b6e{% endif %};--kpi-bg:{% if alertes %}#fde8e8{% else %}#e8f7f2{% endif %}">
+    <div class="kpi-top"><div class="kpi-label">Alertes stock faible</div><div class="kpi-icon"><i class="fa-solid fa-triangle-exclamation"></i></div></div>
+    <div class="kpi-value">{{ alertes|length }}</div>
+  </div>
+</div>
+{% if alertes %}
+<div class="alert alert-warning" style="margin-bottom:16px">
+  <i class="fa-solid fa-triangle-exclamation"></i>
+  <div><strong>Stock faible :</strong> {{ alertes|length }} catégorie{{ alertes|length|pluralize }} en dessous du seuil d'alerte</div>
+</div>
+{% endif %}
+<div class="g2">
+  <div class="card">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-boxes-stacked"></i> Stock par catégorie</div></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Catégorie</th><th>Type</th><th>Disponibles</th><th>Seuil alerte</th><th></th></tr></thead>
+        <tbody>
+        {% for cat in categories %}
+        <tr>
+          <td class="fw">{{ cat.nom }}</td>
+          <td>{{ cat.get_type_tech_display }}</td>
+          <td><span class="fw6 {% if cat.stock_faible %}c-danger{% else %}c-success{% endif %}">{{ cat.stock_disponible }}</span></td>
+          <td>{{ cat.stock_alerte }}</td>
+          <td>{% if cat.stock_faible %}<span class="badge b-danger">Alerte</span>{% else %}<span class="badge b-success">OK</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-history"></i> Derniers mouvements</div>
+      <a href="{% url 'web:stock-dashboard' %}" class="btn btn-ghost btn-xs">Voir tout</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Équipement</th><th>Type</th><th>Date</th><th>Client</th></tr></thead>
+        <tbody>
+        {% for mv in mouvements %}
+        <tr>
+          <td class="ref"><a href="{% url 'web:stock-detail' pk=mv.equipement.pk %}">{{ mv.equipement.reference }}</a></td>
+          <td><span style="font-size:11px">{{ mv.get_type_mouvement_display }}</span></td>
+          <td style="font-size:11px">{{ mv.date_mouvement|date:"d/m/Y" }}</td>
+          <td>{{ mv.client.raison_sociale|truncatechars:16|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-center c-muted" style="padding:20px">Aucun mouvement</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

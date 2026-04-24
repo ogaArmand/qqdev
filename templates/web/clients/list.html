@@ -1,0 +1,59 @@
+{% extends "web/base.html" %}
+{% block title %}Clients — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div><div class="ph-title">Clients</div><div class="ph-sub">{{ total }} client{{ total|pluralize }} enregistré{{ total|pluralize }}</div></div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:prospect-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-user-clock"></i> Prospects</a>
+    <a href="{% url 'web:client-create' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Nouveau client</a>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header">
+    <form method="get" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1">
+      <input type="text" name="q" value="{{ q }}" placeholder="Rechercher…" style="width:220px">
+      <select name="statut" style="width:150px">
+        <option value="">Tous les statuts</option>
+        {% for s,l in statut_choices %}<option value="{{ s }}" {% if statut == s %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+      <select name="frequence" style="width:170px">
+        <option value="">Toutes fréquences</option>
+        {% for f,l in freq_choices %}<option value="{{ f }}" {% if frequence == f %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+      <input type="text" name="ville" value="{{ ville }}" placeholder="Ville…" style="width:130px">
+      <button type="submit" class="btn btn-secondary btn-sm"><i class="fa-solid fa-filter"></i> Filtrer</button>
+      {% if q or statut or frequence or ville %}<a href="{% url 'web:client-list' %}" class="btn btn-ghost btn-sm">Réinitialiser</a>{% endif %}
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Réf.</th><th>Raison sociale</th><th>Représentant</th><th>Téléphone</th><th>Ville</th><th>Statut</th><th>Commercial</th><th></th></tr></thead>
+      <tbody>
+      {% for c in clients %}
+      <tr>
+        <td class="ref"><a href="{% url 'web:client-detail' pk=c.pk %}">{{ c.reference }}</a></td>
+        <td class="fw"><a href="{% url 'web:client-detail' pk=c.pk %}" style="color:inherit">{{ c.raison_sociale }}</a></td>
+        <td>{{ c.nom_representant|default:"—" }}</td>
+        <td>{{ c.tel_principal }}</td>
+        <td>{{ c.siege_ville|default:"—" }}</td>
+        <td>
+          {% if c.statut == 'actif' %}<span class="badge b-success">Actif</span>
+          {% elif c.statut == 'prospect' %}<span class="badge b-info">Prospect</span>
+          {% elif c.statut == 'suspendu' %}<span class="badge b-warning">Suspendu</span>
+          {% elif c.statut == 'resilie' %}<span class="badge b-danger">Résilié</span>
+          {% else %}<span class="badge b-gray">{{ c.get_statut_display }}</span>{% endif %}
+        </td>
+        <td>{{ c.commercial.full_name|default:"—" }}</td>
+        <td>
+          <a href="{% url 'web:client-detail' pk=c.pk %}" class="ib" title="Voir"><i class="fa-solid fa-eye"></i></a>
+          <a href="{% url 'web:client-update' pk=c.pk %}" class="ib edit" title="Modifier"><i class="fa-solid fa-pen"></i></a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" class="empty"><i class="fa-solid fa-users"></i><br>Aucun client trouvé</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

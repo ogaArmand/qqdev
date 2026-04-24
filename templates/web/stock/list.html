@@ -1,0 +1,54 @@
+{% extends "web/base.html" %}
+{% block title %}Inventaire — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div><div class="ph-title">Inventaire</div></div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:stock-dashboard' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-gauge"></i> Tableau de bord</a>
+    <a href="{% url 'web:stock-create' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Ajouter</a>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header">
+    <form method="get" style="display:flex;gap:8px;flex:1;flex-wrap:wrap;align-items:center">
+      <input type="text" name="q" value="{{ q }}" placeholder="Réf, désignation, série…" style="width:200px">
+      <select name="categorie" style="width:170px">
+        <option value="">Toutes catégories</option>
+        {% for c in categories %}<option value="{{ c.pk }}" {% if cat_filter == c.pk|stringformat:'s' %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}
+      </select>
+      <select name="statut" style="width:160px">
+        <option value="">Tous statuts</option>
+        {% for s,l in statut_choices %}<option value="{{ s }}" {% if statut_filter == s %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-secondary btn-sm"><i class="fa-solid fa-filter"></i> Filtrer</button>
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Réf.</th><th>Désignation</th><th>Catégorie</th><th>N° Série</th><th>Statut</th><th>Client</th><th>Garantie</th><th></th></tr></thead>
+      <tbody>
+      {% for eq in equipements %}
+      <tr>
+        <td class="ref"><a href="{% url 'web:stock-detail' pk=eq.pk %}">{{ eq.reference }}</a></td>
+        <td class="fw">{{ eq.designation }}</td>
+        <td>{{ eq.categorie.nom }}</td>
+        <td style="font-size:11px">{{ eq.numero_serie|default:"—" }}</td>
+        <td>{% if eq.statut == 'disponible' %}<span class="badge b-success">Disponible</span>
+            {% elif eq.statut == 'deploye' %}<span class="badge b-info">Déployé</span>
+            {% elif eq.statut == 'sav' %}<span class="badge b-warning">SAV</span>
+            {% else %}<span class="badge b-danger">{{ eq.get_statut_display }}</span>{% endif %}</td>
+        <td>{{ eq.client.raison_sociale|truncatechars:16|default:"—" }}</td>
+        <td>{% if eq.date_fin_garantie %}<span style="font-size:11px;color:{% if eq.date_fin_garantie < today %}var(--danger){% else %}var(--text-muted){% endif %}">{{ eq.date_fin_garantie|date:"d/m/Y" }}</span>{% else %}—{% endif %}</td>
+        <td>
+          <a href="{% url 'web:stock-detail' pk=eq.pk %}" class="ib" title="Voir"><i class="fa-solid fa-eye"></i></a>
+          <a href="{% url 'web:stock-update' pk=eq.pk %}" class="ib edit" title="Modifier"><i class="fa-solid fa-pen"></i></a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" class="empty"><i class="fa-solid fa-boxes-stacked"></i><br>Aucun équipement</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

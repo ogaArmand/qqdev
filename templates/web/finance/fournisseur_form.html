@@ -1,0 +1,164 @@
+{% extends "web/base.html" %}
+{% block title %}{% if fournisseur %}Modifier{% else %}Nouveau{% endif %} fournisseur — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+
+<div class="ph">
+  <div>
+    <div class="ph-title">{% if fournisseur %}Modifier {{ fournisseur.raison_sociale }}{% else %}Nouveau fournisseur{% endif %}</div>
+    <div class="ph-sub">Fiche fournisseur — Tiers comptable créé automatiquement</div>
+  </div>
+  <a href="{% url 'web:fournisseur-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a>
+</div>
+
+<form method="post" action="{% if fournisseur %}{% url 'web:fournisseur-update' pk=fournisseur.pk %}{% else %}{% url 'web:fournisseur-create' %}{% endif %}">
+{% csrf_token %}
+
+<div class="g31">
+  <div style="display:flex;flex-direction:column;gap:14px">
+
+    <!-- Identité -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-building"></i> Identité juridique</div></div>
+      <div class="card-body">
+        <div class="form-group">
+          <label>Raison sociale <span class="req">*</span></label>
+          <input type="text" name="raison_sociale" value="{{ fournisseur.raison_sociale|default:'' }}" required placeholder="ex: SATCOM AFRICA SARL">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>RCCM</label>
+            <input type="text" name="rccm" value="{{ fournisseur.rccm|default:'' }}" placeholder="CI-ABJ-2020-B-12345">
+          </div>
+          <div class="form-group">
+            <label>N° Contribuable (NCC)</label>
+            <input type="text" name="ncc" value="{{ fournisseur.ncc|default:'' }}" placeholder="2105678A">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Secteur d'activité</label>
+          <input type="text" name="secteur_activite" value="{{ fournisseur.secteur_activite|default:'' }}" placeholder="ex: Distribution équipements satellite">
+        </div>
+      </div>
+    </div>
+
+    <!-- Contact -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-address-book"></i> Contact & Adresse</div></div>
+      <div class="card-body">
+        <div class="form-group">
+          <label>Nom du contact principal</label>
+          <input type="text" name="contact_nom" value="{{ fournisseur.contact_nom|default:'' }}" placeholder="Prénom Nom">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Téléphone</label>
+            <input type="tel" name="telephone" value="{{ fournisseur.telephone|default:'' }}" placeholder="+225 07 00 00 00 00">
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" name="email" value="{{ fournisseur.email|default:'' }}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Site web</label>
+          <input type="url" name="site_web" value="{{ fournisseur.site_web|default:'' }}" placeholder="https://...">
+        </div>
+        <div class="form-group">
+          <label>Adresse</label>
+          <textarea name="adresse" rows="2">{{ fournisseur.adresse|default:'' }}</textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Ville</label>
+            <input type="text" name="ville" value="{{ fournisseur.ville|default:'' }}" placeholder="Abidjan">
+          </div>
+          <div class="form-group">
+            <label>Pays</label>
+            <input type="text" name="pays" value="{{ fournisseur.pays|default:"Côte d'Ivoire" }}">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Catégories équipements fournis -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-boxes-stacked"></i> Catégories d'équipements fournis</div></div>
+      <div class="card-body">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          {% for cat in categories %}
+          <label style="display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer">
+            <input type="checkbox" name="categories" value="{{ cat.pk }}"
+              {% if fournisseur and cat in fournisseur.categories_fournitures.all %}checked{% endif %}>
+            <span>{{ cat.nom }}</span>
+            <span style="font-size:11px;color:var(--text-muted)">({{ cat.stock_disponible }} en stock)</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Colonne latérale -->
+  <div style="display:flex;flex-direction:column;gap:14px">
+
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-handshake"></i> Conditions commerciales</div></div>
+      <div class="card-body">
+        <div class="form-group">
+          <label>Délai de livraison (jours)</label>
+          <input type="number" name="delai_livraison" value="{{ fournisseur.delai_livraison_jours|default:7 }}" min="1" max="365">
+        </div>
+        <div class="form-group">
+          <label>Conditions de paiement</label>
+          <input type="text" name="conditions_paiement" value="{{ fournisseur.conditions_paiement|default:'' }}" placeholder="ex: 30 jours fin de mois">
+        </div>
+        <div class="form-group">
+          <label>Devise</label>
+          <select name="devise">
+            <option value="XOF" {% if not fournisseur or fournisseur.devise == 'XOF' %}selected{% endif %}>XOF — Franc CFA</option>
+            <option value="EUR" {% if fournisseur and fournisseur.devise == 'EUR' %}selected{% endif %}>EUR — Euro</option>
+            <option value="USD" {% if fournisseur and fournisseur.devise == 'USD' %}selected{% endif %}>USD — Dollar US</option>
+            <option value="GBP" {% if fournisseur and fournisseur.devise == 'GBP' %}selected{% endif %}>GBP — Livre sterling</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <textarea name="notes" rows="3" placeholder="Informations complémentaires…">{{ fournisseur.notes|default:'' }}</textarea>
+        </div>
+      </div>
+    </div>
+
+    {% if fournisseur %}
+    <div class="card">
+      <div class="card-body" style="font-size:12px;color:var(--text-muted)">
+        <div class="stat-row"><span class="sl">Référence</span><span class="sv ref">{{ fournisseur.reference }}</span></div>
+        <div class="stat-row"><span class="sl">Bons de commande</span><span class="sv">{{ fournisseur.nb_commandes }}</span></div>
+        <div class="stat-row"><span class="sl">Total achats</span><span class="sv fw6">{{ fournisseur.montant_total_achats|floatformat:0 }} FCFA</span></div>
+        {% with t=fournisseur.tiers_comptable %}
+        {% if t %}
+        <div class="stat-row"><span class="sl">Code tiers comptable</span><span class="sv ref">{{ t.code }}</span></div>
+        {% endif %}
+        {% endwith %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-body" style="display:flex;flex-direction:column;gap:10px">
+        <div class="alert alert-info" style="font-size:12px">
+          <i class="fa-solid fa-circle-info"></i>
+          <div>Un <strong>Tiers comptable</strong> est créé automatiquement à l'enregistrement. Il sera disponible dans les journaux d'achats.</div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%">
+          <i class="fa-solid fa-check"></i>
+          {% if fournisseur %}Mettre à jour{% else %}Créer le fournisseur{% endif %}
+        </button>
+        <a href="{% url 'web:fournisseur-list' %}" class="btn btn-secondary" style="width:100%;text-align:center">Annuler</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+</form>
+{% endblock %}

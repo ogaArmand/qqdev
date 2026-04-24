@@ -1,0 +1,396 @@
+{% extends "web/base.html" %}
+{% block title %}{% if mission %}Modifier{% else %}Nouvel ordre de mission{% endif %} — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div>
+    <div class="ph-title">{% if mission %}Modifier {{ mission.reference }}{% else %}Nouvel ordre de mission{% endif %}</div>
+    <div class="ph-sub">Planification et dispatch — Serenae Group</div>
+  </div>
+  <a href="{% url 'web:mission-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a>
+</div>
+
+<!-- Payload JSON clients pour auto-fill -->
+<script id="clients-data" type="application/json">
+{{ clients_payload|safe }}
+</script>
+
+<form method="post" action="{% if mission %}{% url 'web:mission-update' pk=mission.pk %}{% else %}{% url 'web:mission-create' %}{% endif %}">
+{% csrf_token %}
+
+<div class="g31">
+  <!-- Colonne principale -->
+  <div style="display:flex;flex-direction:column;gap:14px">
+
+    <!-- Sélection client + auto-fill -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-user-tie"></i> Client & Intervention</div></div>
+      <div class="card-body">
+
+        <div class="form-group">
+          <label>Client <span class="req">*</span></label>
+          <select name="client" id="clientSelect" onchange="onClientChange()" required>
+            <option value="">— Sélectionner un client —</option>
+            {% for client in clients %}
+            <option value="{{ client.pk }}"
+              {% if mission and mission.client_id == client.pk %}selected{% endif %}>
+              {{ client.reference }} — {{ client.raison_sociale }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Panneau auto-fill (affiché après sélection client) -->
+        <div id="auto-fill-panel" style="display:none;background:var(--bg-subtle,#f8f9fb);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px">
+          <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px">
+            <i class="fa-solid fa-magic" style="color:var(--bordeaux)"></i> Informations récupérées automatiquement
+          </div>
+          <div class="form-row" style="margin:0">
+            <div>
+              <div style="font-size:11px;color:var(--text-muted)">Installation liée</div>
+              <div id="af-installation" style="font-weight:600;font-size:13px">—</div>
+            </div>
+            <div>
+              <div style="font-size:11px;color:var(--text-muted)">Technicien assigné</div>
+              <div id="af-technicien" style="font-weight:600;font-size:13px;color:var(--bordeaux)">—</div>
+            </div>
+            <div>
+              <div style="font-size:11px;color:var(--text-muted)">Offre installée</div>
+              <div id="af-offre" style="font-weight:600;font-size:13px">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sélection site (si client a plusieurs sites) -->
+        <div id="sites-panel" style="display:none">
+          <div class="form-group">
+            <label>Site d'intervention</label>
+            <select id="siteSelect" onchange="onSiteChange()">
+              <option value="">— Site principal —</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Installation liée <span class="field-hint">Sélectionné automatiquement</span></label>
+          <input type="hidden" name="installation" id="installationInput"
+            value="{{ mission.installation_id|default:'' }}">
+          <div id="install-display" class="field-readonly">
+            {% if mission.installation %}{{ mission.installation.reference }}{% else %}—{% endif %}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Adresse d'intervention <span class="req">*</span></label>
+          <textarea name="adresse_intervention" id="adresseIntervention" rows="2" required>{{ mission.adresse_intervention|default:'' }}</textarea>
+        </div>
+
+        <!-- GPS Intervention sur carte -->
+        <div class="gps-section">
+          <div class="gps-section-title">
+            <i class="fa-solid fa-location-dot"></i> GPS Site d'intervention
+            <button type="button" class="btn btn-secondary btn-xs" onclick="capturePosition()">
+              <i class="fa-solid fa-location-crosshairs"></i> Ma position
+            </button>
+          </div>
+          <div class="gps-coords-display" id="gps-display">
+            {% if mission.gps_intervention %}
+              <i class="fa-solid fa-check-circle" style="color:var(--success)"></i>
+              <strong>{{ mission.gps_intervention }}</strong>
+            {% else %}
+              <span class="c-muted">Sélectionné automatiquement depuis la fiche client, ou cliquez sur la carte</span>
+            {% endif %}
+          </div>
+          <input type="hidden" name="gps_intervention" id="gpsIntervention"
+            value="{{ mission.gps_intervention|default:'' }}">
+          <div id="mission-map" class="map-box"></div>
+        </div>
+
+        <div class="form-group">
+          <label>Incident lié <span class="field-hint">Optionnel</span></label>
+          <select name="incident">
+            <option value="">— Aucun —</option>
+            {% for inc in incidents_ouverts %}
+            <option value="{{ inc.pk }}"
+              {% if mission and mission.incident_id == inc.pk %}selected{% endif %}>
+              {{ inc.reference }} — {{ inc.client.raison_sociale }} — {{ inc.titre|truncatechars:40 }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Type, priorité, planning -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-calendar-days"></i> Type & Planning</div></div>
+      <div class="card-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Type de mission <span class="req">*</span></label>
+            <select name="type_mission" required>
+              {% for v,l in type_choices %}
+              <option value="{{ v }}" {% if mission and mission.type_mission == v %}selected{% elif not mission and v == 'installation' %}selected{% endif %}>{{ l }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Priorité</label>
+            <select name="priorite">
+              {% for v,l in priorite_choices %}
+              <option value="{{ v }}" {% if mission and mission.priorite == v %}selected{% elif not mission and v == 'normal' %}selected{% endif %}>{{ l }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Date prévue <span class="req">*</span></label>
+            <input type="date" name="date_prevue" value="{{ mission.date_prevue|date:'Y-m-d'|default:'' }}" required>
+          </div>
+          <div class="form-group">
+            <label>Heure prévue</label>
+            <input type="time" name="heure_prevue" value="{{ mission.heure_prevue|default:'' }}">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Instructions -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-clipboard-list"></i> Instructions & Équipements</div></div>
+      <div class="card-body">
+        <div class="form-group">
+          <label>Équipements à emporter</label>
+          <textarea name="equipements_necessaires" rows="3" placeholder="Liste des matériels à préparer…">{{ mission.equipements_necessaires|default:'' }}</textarea>
+        </div>
+        <div class="form-group">
+          <label>Instructions pour le technicien</label>
+          <textarea name="instructions" rows="3" placeholder="Consignes de sécurité, accès, procédures…">{{ mission.instructions|default:'' }}</textarea>
+        </div>
+        {% if mission %}
+        <div class="form-group">
+          <label>Rapport terrain</label>
+          <textarea name="rapport_terrain" rows="3">{{ mission.rapport_terrain|default:'' }}</textarea>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Colonne latérale : Technicien -->
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-hard-hat"></i> Technicien assigné</div></div>
+      <div class="card-body">
+        <!-- Alerte auto-fill technicien -->
+        <div id="tech-auto-alert" style="display:none;background:#fff8e1;border:1px solid #f59e0b;border-radius:8px;padding:10px;margin-bottom:12px;font-size:12px">
+          <i class="fa-solid fa-robot" style="color:#f59e0b"></i>
+          <span id="tech-auto-message">Technicien récupéré depuis l'installation.</span>
+        </div>
+
+        <div class="form-group">
+          <label>Technicien <span class="req">*</span></label>
+          <select name="technicien" id="technicienSelect">
+            <option value="">— À assigner —</option>
+            {% for tech in techniciens %}
+            <option value="{{ tech.pk }}"
+              {% if mission and mission.technicien_id == tech.pk %}selected{% endif %}>
+              {{ tech.full_name }}
+            </option>
+            {% endfor %}
+          </select>
+          <small class="field-hint">Pré-rempli depuis l'installation si disponible.</small>
+        </div>
+
+        {% if mission %}
+        <div class="form-group">
+          <label>Date réalisée</label>
+          <input type="date" name="date_realisee" value="{{ mission.date_realisee|date:'Y-m-d'|default:'' }}">
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if mission %}
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-info-circle"></i> Informations</div></div>
+      <div class="card-body">
+        <div class="stat-row"><span class="sl">Référence</span><span class="sv ref">{{ mission.reference }}</span></div>
+        <div class="stat-row"><span class="sl">Statut</span><span class="sv">{{ mission.get_statut_display }}</span></div>
+        <div class="stat-row"><span class="sl">Client</span><span class="sv">{{ mission.client.raison_sociale }}</span></div>
+        {% if mission.installation %}
+        <div class="stat-row"><span class="sl">Installation</span><span class="sv">{{ mission.installation.reference }}</span></div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-body" style="display:flex;flex-direction:column;gap:10px">
+        <button type="submit" class="btn btn-primary" style="width:100%">
+          <i class="fa-solid fa-check"></i>
+          {% if mission %}Mettre à jour{% else %}Créer l'ordre de mission{% endif %}
+        </button>
+        <a href="{% url 'web:mission-list' %}" class="btn btn-secondary" style="width:100%;text-align:center">Annuler</a>
+      </div>
+    </div>
+  </div>
+</div>
+</form>
+
+<style>
+.map-box{height:260px;border:1px solid var(--border);border-radius:12px;margin-top:8px;overflow:hidden}
+.gps-section{background:var(--bg-subtle,#f8f9fb);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px}
+.gps-section-title{font-weight:600;font-size:13px;display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.gps-coords-display{font-size:12px;padding:6px 10px;background:white;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.field-readonly{padding:8px 12px;background:var(--bg-subtle,#f8f9fb);border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text-muted)}
+</style>
+
+{% block extra_js %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const clientsData = JSON.parse(document.getElementById('clients-data')?.textContent || '[]');
+const ABJ_LAT = 5.3364, ABJ_LNG = -4.0267;
+let missionMap, missionMarker;
+
+// ── CARTE GPS ─────────────────────────────────────────────────
+function initMissionMap(lat, lng, hasMarker) {
+  if (missionMap) return;
+  missionMap = L.map('mission-map').setView([lat || ABJ_LAT, lng || ABJ_LNG], hasMarker ? 15 : 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap'
+  }).addTo(missionMap);
+  if (hasMarker) {
+    missionMarker = L.marker([lat, lng], {draggable: true}).addTo(missionMap);
+    missionMarker.on('dragend', () => syncMapCoords(missionMarker.getLatLng()));
+  }
+  missionMap.on('click', e => syncMapCoords(e.latlng));
+}
+
+function syncMapCoords(ll) {
+  const gpsVal = `${ll.lat.toFixed(6)},${ll.lng.toFixed(6)}`;
+  document.getElementById('gpsIntervention').value = gpsVal;
+  document.getElementById('gps-display').innerHTML =
+    `<i class="fa-solid fa-check-circle" style="color:var(--success)"></i> <strong>${gpsVal}</strong>`;
+  if (missionMarker) missionMarker.setLatLng(ll);
+  else {
+    missionMarker = L.marker(ll, {draggable: true}).addTo(missionMap);
+    missionMarker.on('dragend', () => syncMapCoords(missionMarker.getLatLng()));
+  }
+  missionMap && missionMap.panTo(ll);
+}
+
+function capturePosition() {
+  navigator.geolocation?.getCurrentPosition(pos => {
+    const ll = L.latLng(pos.coords.latitude, pos.coords.longitude);
+    if (!missionMap) initMissionMap(ll.lat, ll.lng, false);
+    syncMapCoords(ll);
+  });
+}
+
+// Init carte avec valeur existante
+const existingGps = document.getElementById('gpsIntervention')?.value;
+if (existingGps && existingGps.includes(',')) {
+  const [lat, lng] = existingGps.split(',').map(Number);
+  if (!isNaN(lat) && !isNaN(lng)) initMissionMap(lat, lng, true);
+  else initMissionMap(ABJ_LAT, ABJ_LNG, false);
+} else {
+  initMissionMap(ABJ_LAT, ABJ_LNG, false);
+}
+
+// ── AUTO-FILL CLIENT ──────────────────────────────────────────
+function onClientChange() {
+  const clientId = document.getElementById('clientSelect').value;
+  if (!clientId) {
+    document.getElementById('auto-fill-panel').style.display = 'none';
+    document.getElementById('sites-panel').style.display = 'none';
+    return;
+  }
+
+  const client = clientsData.find(c => c.id === clientId);
+  if (!client) return;
+
+  document.getElementById('auto-fill-panel').style.display = 'block';
+  document.getElementById('af-installation').textContent = client.installation_ref || 'Aucune installation';
+  document.getElementById('af-offre').textContent = client.offre_nom || '—';
+
+  // Adresse d'intervention
+  if (client.adresse_intervention) {
+    document.getElementById('adresseIntervention').value = client.adresse_intervention;
+  }
+
+  // GPS
+  if (client.gps_lat && client.gps_lng) {
+    const lat = parseFloat(client.gps_lat);
+    const lng = parseFloat(client.gps_lng);
+    if (!isNaN(lat) && !isNaN(lng)) {
+      syncMapCoords({lat, lng});
+      missionMap && missionMap.setView([lat, lng], 15);
+    }
+  }
+
+  // Installation
+  document.getElementById('installationInput').value = client.installation_id || '';
+  document.getElementById('install-display').textContent = client.installation_ref || '—';
+
+  // ── TECHNICIEN AUTO depuis installation ──────────────────────
+  if (client.technicien_id) {
+    const sel = document.getElementById('technicienSelect');
+    const opt = sel.querySelector(`option[value="${client.technicien_id}"]`);
+    if (opt) {
+      sel.value = client.technicien_id;
+      document.getElementById('tech-auto-alert').style.display = 'block';
+      document.getElementById('af-technicien').textContent = client.technicien_nom;
+      document.getElementById('tech-auto-message').textContent =
+        `Technicien "${client.technicien_nom}" récupéré depuis l'installation ${client.installation_ref}.`;
+    }
+  } else {
+    document.getElementById('af-technicien').textContent = 'À assigner';
+    document.getElementById('tech-auto-alert').style.display = 'none';
+  }
+
+  // Sites multiples
+  if (client.sites && client.sites.length > 1) {
+    const sitesSel = document.getElementById('siteSelect');
+    sitesSel.innerHTML = '<option value="">— Site principal —</option>';
+    client.sites.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.id;
+      opt.dataset.lat    = s.gps_lat || '';
+      opt.dataset.lng    = s.gps_lng || '';
+      opt.dataset.adresse = s.adresse || '';
+      opt.textContent = `${s.nom} — ${s.ville}`;
+      sitesSel.appendChild(opt);
+    });
+    document.getElementById('sites-panel').style.display = 'block';
+  } else {
+    document.getElementById('sites-panel').style.display = 'none';
+  }
+}
+
+function onSiteChange() {
+  const sel = document.getElementById('siteSelect');
+  const opt = sel.options[sel.selectedIndex];
+  if (!opt || !opt.value) return;
+  if (opt.dataset.adresse) {
+    document.getElementById('adresseIntervention').value = opt.dataset.adresse;
+  }
+  if (opt.dataset.lat && opt.dataset.lng) {
+    const lat = parseFloat(opt.dataset.lat);
+    const lng = parseFloat(opt.dataset.lng);
+    if (!isNaN(lat) && !isNaN(lng)) {
+      syncMapCoords({lat, lng});
+      missionMap && missionMap.setView([lat, lng], 15);
+    }
+  }
+}
+
+// Init si modification
+document.addEventListener('DOMContentLoaded', () => {
+  const sel = document.getElementById('clientSelect');
+  if (sel && sel.value) onClientChange();
+});
+</script>
+{% endblock %}
+{% endblock %}

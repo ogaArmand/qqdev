@@ -1,0 +1,77 @@
+{% extends "web/base.html" %}
+{% block title %}Fournisseurs — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+
+<div class="ph">
+  <div>
+    <div class="ph-title">Fournisseurs</div>
+    <div class="ph-sub">Gestion des fournisseurs & partenaires achats</div>
+  </div>
+  <a href="{% url 'web:fournisseur-create' %}" class="btn btn-primary btn-sm">
+    <i class="fa-solid fa-plus"></i> Nouveau fournisseur
+  </a>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <form method="get" style="display:flex;gap:8px;flex:1">
+      <input type="text" name="q" value="{{ q }}" placeholder="Raison sociale, référence, email…" style="width:280px">
+      <button type="submit" class="btn btn-secondary btn-sm"><i class="fa-solid fa-search"></i> Rechercher</button>
+      {% if q %}<a href="{% url 'web:fournisseur-list' %}" class="btn btn-ghost btn-sm">Tout afficher</a>{% endif %}
+    </form>
+    <span style="font-size:12px;color:var(--text-muted)">{{ fournisseurs|length }} fournisseur(s)</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Réf.</th>
+          <th>Raison sociale</th>
+          <th>Contact</th>
+          <th>Téléphone</th>
+          <th>Email</th>
+          <th>Ville</th>
+          <th>Catégories fournitures</th>
+          <th>Délai livraison</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for frn in fournisseurs %}
+        <tr>
+          <td class="ref"><a href="{% url 'web:fournisseur-detail' pk=frn.pk %}">{{ frn.reference }}</a></td>
+          <td class="fw">{{ frn.raison_sociale }}</td>
+          <td style="font-size:12px">{{ frn.contact_nom|default:"—" }}</td>
+          <td style="font-size:12px">{{ frn.telephone|default:"—" }}</td>
+          <td style="font-size:12px">
+            {% if frn.email %}<a href="mailto:{{ frn.email }}" style="color:inherit">{{ frn.email|truncatechars:22 }}</a>{% else %}—{% endif %}
+          </td>
+          <td style="font-size:12px">{{ frn.ville|default:"—" }}</td>
+          <td style="font-size:11px">
+            {% for cat in frn.categories_fournitures.all %}
+              <span class="badge b-muted">{{ cat.nom|truncatechars:15 }}</span>
+            {% empty %}—{% endfor %}
+          </td>
+          <td style="font-size:12px;text-align:center">
+            <span class="badge b-info">{{ frn.delai_livraison_jours }}j</span>
+          </td>
+          <td>
+            <a href="{% url 'web:fournisseur-detail' pk=frn.pk %}" class="ib" title="Voir"><i class="fa-solid fa-eye"></i></a>
+            <a href="{% url 'web:fournisseur-update' pk=frn.pk %}" class="ib" title="Modifier"><i class="fa-solid fa-pen"></i></a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="9" class="empty">
+            <i class="fa-solid fa-truck" style="font-size:24px;opacity:.3;display:block;margin-bottom:8px"></i>
+            Aucun fournisseur
+            <br><a href="{% url 'web:fournisseur-create' %}" style="margin-top:8px;display:inline-block" class="btn btn-primary btn-sm">Créer le premier fournisseur</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

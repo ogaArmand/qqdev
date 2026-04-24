@@ -1,0 +1,122 @@
+{% extends "web/base.html" %}
+{% block title %}Grand Livre — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+
+<div class="ph">
+  <div>
+    <div class="ph-title">Grand Livre</div>
+    <div class="ph-sub">Détail des mouvements par compte — OHADA</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:balance' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-table-list"></i> Balance</a>
+    <a href="{% url 'web:balance-tiers' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-users"></i> Balance Tiers</a>
+  </div>
+</div>
+
+<!-- Filtres -->
+<div class="card" style="margin-bottom:14px">
+  <div class="card-body" style="padding:14px">
+    <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+      <div class="form-group" style="margin:0;min-width:180px">
+        <label style="font-size:11px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">Période</label>
+        <select name="periode" style="width:100%" onchange="this.form.submit()">
+          <option value="">Toutes périodes</option>
+          {% for p in periodes %}<option value="{{ p.pk }}" {% if periode_id == p.pk|stringformat:'s' %}selected{% endif %}>{{ p.nom }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;min-width:200px">
+        <label style="font-size:11px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">Compte spécifique</label>
+        <select name="compte" style="width:100%">
+          <option value="">Tous les comptes</option>
+          {% for c in comptes %}<option value="{{ c.pk }}" {% if compte_id == c.pk|stringformat:'s' %}selected{% endif %}>{{ c.numero }} — {{ c.nom|truncatechars:30 }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label style="font-size:11px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">N° début</label>
+        <input type="text" name="num_debut" value="{{ num_debut }}" placeholder="ex: 401000" style="width:110px">
+      </div>
+      <div class="form-group" style="margin:0">
+        <label style="font-size:11px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">N° fin</label>
+        <input type="text" name="num_fin" value="{{ num_fin }}" placeholder="ex: 419999" style="width:110px">
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-filter"></i> Filtrer</button>
+      <a href="{% url 'web:grand-livre' %}" class="btn btn-ghost btn-sm">Réinitialiser</a>
+    </form>
+  </div>
+</div>
+
+{% if grand_livre %}
+  {% for compte in grand_livre %}
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-header" style="background:{% if compte.type == 'tiers' %}#f0f4ff{% elif compte.type == 'produit' %}#f0fff4{% elif compte.type == 'charge' %}#fff5f5{% elif compte.type == 'tresorerie' %}#f0f8ff{% else %}#fafafa{% endif %}">
+      <div class="card-title">
+        <span class="ref" style="font-size:15px">{{ compte.numero }}</span>
+        <span style="margin-left:10px">{{ compte.nom }}</span>
+        <span class="badge b-muted" style="margin-left:8px;font-size:10px">{{ compte.type }}</span>
+      </div>
+      <div style="display:flex;gap:16px;font-size:12px;font-weight:600">
+        <span>Débit : <strong>{{ compte.total_debit|floatformat:0 }}</strong></span>
+        <span>Crédit : <strong>{{ compte.total_credit|floatformat:0 }}</strong></span>
+        {% with solde=compte.total_debit|add:0 %}
+        <span style="color:{% if compte.total_debit >= compte.total_credit %}var(--success){% else %}var(--danger){% endif %}">
+          Solde : <strong>{% if compte.total_debit >= compte.total_credit %}{{ compte.total_debit|floatformat:0 }}{% else %}{{ compte.total_credit|floatformat:0 }}{% endif %}</strong>
+        </span>
+        {% endwith %}
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:90px">Date</th>
+            <th style="width:60px">Jnl</th>
+            <th style="width:120px">N° Pièce</th>
+            <th>Libellé</th>
+            <th style="width:120px">Tiers</th>
+            <th class="text-right" style="width:110px">Débit</th>
+            <th class="text-right" style="width:110px">Crédit</th>
+            <th class="text-right" style="width:120px">Solde cumulé</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for l in compte.lignes %}
+          <tr>
+            <td style="font-size:12px;color:var(--text-muted)">{{ l.date|date:"d/m/Y" }}</td>
+            <td><span class="badge b-muted" style="font-size:10px">{{ l.journal }}</span></td>
+            <td class="ref" style="font-size:12px">{{ l.numero }}</td>
+            <td style="font-size:12px">{{ l.libelle|truncatechars:45 }}</td>
+            <td style="font-size:11px;color:var(--text-muted)">{{ l.tiers|truncatechars:18 }}</td>
+            <td class="text-right" style="font-size:12px">{% if l.debit %}<span style="color:var(--success)">{{ l.debit|floatformat:0 }}</span>{% endif %}</td>
+            <td class="text-right" style="font-size:12px">{% if l.credit %}<span style="color:var(--danger)">{{ l.credit|floatformat:0 }}</span>{% endif %}</td>
+            <td class="text-right fw6" style="font-size:12px;color:{% if l.solde_cumul >= 0 %}var(--success){% else %}var(--danger){% endif %}">
+              {{ l.solde_cumul|floatformat:0 }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr style="background:#f5f5fa;font-weight:700;font-size:12px">
+            <td colspan="5" style="text-align:right;padding-right:8px">Totaux</td>
+            <td class="text-right">{{ compte.total_debit|floatformat:0 }}</td>
+            <td class="text-right">{{ compte.total_credit|floatformat:0 }}</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="card">
+    <div class="empty" style="padding:40px;text-align:center">
+      <i class="fa-solid fa-book-open" style="font-size:36px;opacity:.3;margin-bottom:12px;display:block"></i>
+      <div style="font-weight:600;margin-bottom:6px">Aucun mouvement</div>
+      <div class="c-muted" style="font-size:13px">
+        Sélectionnez une période ou vérifiez que des écritures validées existent.<br>
+        Seules les écritures en statut <strong>Validée</strong> apparaissent dans le Grand Livre.
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+{% endblock %}

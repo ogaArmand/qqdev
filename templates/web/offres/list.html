@@ -1,0 +1,39 @@
+{% extends "web/base.html" %}
+{% block title %}Offres — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div><div class="ph-title">Offres & Tarifs</div></div>
+  <a href="{% url 'web:offre-create' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Nouvelle offre</a>
+</div>
+<div class="g3">
+{% for offre in offres %}
+<div class="card" style="overflow:hidden">
+  <div style="height:5px;background:var(--bordeaux)"></div>
+  <div class="card-body">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+      <div>
+        <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--text-muted);text-transform:uppercase;margin-bottom:3px">{{ offre.code }}</div>
+        <div style="font-family:'Syne',sans-serif;font-size:15px;font-weight:700">{{ offre.nom }}</div>
+      </div>
+      {% if offre.active %}<span class="badge b-success">Active</span>{% else %}<span class="badge b-gray">Inactive</span>{% endif %}
+    </div>
+    <div style="font-size:11px;color:var(--text-muted);margin-bottom:12px">{{ offre.description|truncatechars:80 }}</div>
+    <div style="font-size:22px;font-weight:800;color:var(--bordeaux);font-family:'Syne',sans-serif;margin-bottom:3px">
+      {{ offre.montant_ht|floatformat:0 }} <span style="font-size:12px;font-weight:500;color:var(--text-muted)">FCFA / mois HT</span>
+    </div>
+    {% if offre.debit_dl or offre.debit_ul %}
+    <div style="font-size:12px;color:var(--text-sec);margin-bottom:10px">
+      <i class="fa-solid fa-wifi" style="color:var(--bordeaux)"></i> {{ offre.debit_dl|default:"—" }} Mbps DL / {{ offre.debit_ul|default:"—" }} Mbps UL
+    </div>
+    {% endif %}
+    <div style="display:flex;gap:6px;margin-top:12px">
+      <a href="{% url 'web:offre-detail' pk=offre.pk %}" class="btn btn-secondary btn-xs">Voir</a>
+      <a href="{% url 'web:offre-update' pk=offre.pk %}" class="btn btn-ghost btn-xs">Modifier</a>
+    </div>
+  </div>
+</div>
+{% empty %}
+<div class="empty" style="grid-column:span 3"><i class="fa-solid fa-tags"></i><br>Aucune offre</div>
+{% endfor %}
+</div>
+{% endblock %}

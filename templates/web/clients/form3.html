@@ -1,0 +1,646 @@
+{% extends "web/base.html" %}
+{% block title %}{% if client %}Modifier{% else %}Nouveau client{% endif %} — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div>
+    <div class="ph-title">{% if client %}Modifier {{ client.raison_sociale }}{% else %}Nouveau client{% endif %}</div>
+    <div class="ph-sub">Identification conforme ARTCI — Serenae Group</div>
+  </div>
+  <a href="{% url 'web:client-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a>
+</div>
+
+<!-- STEPPER -->
+<div style="display:flex;gap:0;margin-bottom:22px;align-items:center">
+  {% for label,icon in steps %}
+  <div class="step-item" id="step-ind-{{ forloop.counter }}" onclick="goStep({{ forloop.counter }})">
+    <div class="step-ic">{{ forloop.counter }}</div>
+    <div class="step-label">{{ label }}</div>
+  </div>
+  {% if not forloop.last %}<div class="step-line"></div>{% endif %}
+  {% endfor %}
+</div>
+
+<form method="post" action="{% if client %}{% url 'web:client-update' pk=client.pk %}{% else %}{% url 'web:client-create' %}{% endif %}">
+{% csrf_token %}
+
+<!-- ═══════════════════════════════════════════════════════════
+     ÉTAPE 1 : Identité juridique
+═══════════════════════════════════════════════════════════ -->
+<div class="card tab-pane active" id="step-1">
+  <div class="card-header"><div class="card-title"><i class="fa-solid fa-building"></i> Identité juridique (ARTCI)</div></div>
+  <div class="card-body">
+    <div class="form-section">Type de client</div>
+    <div class="form-row3">
+      <div class="form-group">
+        <label>Type <span class="req">*</span></label>
+        <select name="type_client">
+          <option value="entreprise" {% if client.type_client == 'entreprise' %}selected{% endif %}>Entreprise / Société</option>
+          <option value="institution" {% if client.type_client == 'institution' %}selected{% endif %}>Institution publique</option>
+          <option value="particulier" {% if client.type_client == 'particulier' %}selected{% endif %}>Particulier</option>
+        </select>
+      </div>
+      <div class="form-group" style="grid-column:span 2">
+        <label>Raison sociale / Nom complet <span class="req">*</span></label>
+        <input type="text" name="raison_sociale" value="{{ client.raison_sociale|default:'' }}" required placeholder="ex: SOCIÉTÉ NATIONALE DES TÉLÉCOMS SARL">
+      </div>
+    </div>
+    <div class="form-section">Identification légale</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>RCCM <span class="field-hint">Registre du Commerce et du Crédit Mobilier</span></label>
+        <input type="text" name="rccm" value="{{ client.rccm|default:'' }}" placeholder="ex: CI-ABJ-2023-B-12345">
+      </div>
+      <div class="form-group">
+        <label>NCC / N° Contribuable DGI</label>
+        <input type="text" name="ncc" value="{{ client.ncc|default:'' }}" placeholder="ex: 2105678A">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Secteur d'activité</label>
+      <input type="text" name="secteur_activite" value="{{ client.secteur_activite|default:'' }}" placeholder="ex: Télécommunications, BTP, Agriculture…">
+    </div>
+    <div class="form-section">Représentant légal (exigé ARTCI)</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Nom <span class="req">*</span></label>
+        <input type="text" name="rep_nom" value="{{ client.rep_nom|default:'' }}" required>
+      </div>
+      <div class="form-group">
+        <label>Prénom(s) <span class="req">*</span></label>
+        <input type="text" name="rep_prenom" value="{{ client.rep_prenom|default:'' }}" required>
+      </div>
+    </div>
+    <div class="form-row3">
+      <div class="form-group">
+        <label>Qualité / Fonction</label>
+        <input type="text" name="rep_qualite" value="{{ client.rep_qualite|default:'' }}" placeholder="Directeur Général">
+      </div>
+      <div class="form-group">
+        <label>Type de pièce d'identité</label>
+        <select name="rep_piece_type">
+          <option value="CNI" {% if client.rep_piece_type == 'CNI' %}selected{% endif %}>CNI</option>
+          <option value="Passeport" {% if client.rep_piece_type == 'Passeport' %}selected{% endif %}>Passeport</option>
+          <option value="Attestation" {% if client.rep_piece_type == 'Attestation' %}selected{% endif %}>Attestation d'identité</option>
+          <option value="Permis" {% if client.rep_piece_type == 'Permis' %}selected{% endif %}>Permis de conduire</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>N° de la pièce</label>
+        <input type="text" name="rep_piece_num" value="{{ client.rep_piece_num|default:'' }}">
+      </div>
+    </div>
+  </div>
+  <div class="card-footer">
+    <button type="button" class="btn btn-primary" onclick="goStep(2)">Suivant <i class="fa-solid fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     ÉTAPE 2 : Coordonnées & GPS
+═══════════════════════════════════════════════════════════ -->
+<div class="card tab-pane" id="step-2">
+  <div class="card-header"><div class="card-title"><i class="fa-solid fa-map-marker-alt"></i> Coordonnées & Localisation GPS</div></div>
+  <div class="card-body">
+    <div class="form-section">Contacts</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Téléphone principal <span class="req">*</span></label>
+        <input type="tel" name="tel_principal" value="{{ client.tel_principal|default:'' }}" required placeholder="+225 07 00 00 00 00">
+      </div>
+      <div class="form-group">
+        <label>Téléphone secondaire</label>
+        <input type="tel" name="tel_secondaire" value="{{ client.tel_secondaire|default:'' }}" placeholder="+225 05 00 00 00 00">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Email professionnel <span class="req">*</span></label>
+        <input type="email" name="email_pro" value="{{ client.email_pro|default:'' }}" required>
+      </div>
+      <div class="form-group">
+        <label>Email CC / Secondaire</label>
+        <input type="email" name="email_cc" value="{{ client.email_cc|default:'' }}">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Site web</label>
+      <input type="url" name="site_web" value="{{ client.site_web|default:'' }}" placeholder="https://...">
+    </div>
+
+    <div class="form-section"><i class="fa-solid fa-building" style="color:var(--bordeaux)"></i> Siège social</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Ville / Commune <span class="req">*</span></label>
+        <input type="text" name="siege_ville" value="{{ client.siege_ville|default:'' }}" placeholder="Abidjan — Plateau">
+      </div>
+      <div class="form-group">
+        <label>Quartier</label>
+        <input type="text" name="siege_quartier" value="{{ client.siege_quartier|default:'' }}">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Rue / Avenue</label>
+        <input type="text" name="siege_rue" value="{{ client.siege_rue|default:'' }}">
+      </div>
+      <div class="form-group">
+        <label>Immeuble / N°</label>
+        <input type="text" name="siege_immeuble" value="{{ client.siege_immeuble|default:'' }}">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Boîte postale (BP)</label>
+        <input type="text" name="bp" value="{{ client.boite_postale|default:'' }}" placeholder="BP 1234 Abidjan 01">
+      </div>
+    </div>
+
+    <!-- GPS SIÈGE sur carte -->
+    <div class="gps-section">
+      <div class="gps-section-title">
+        <i class="fa-solid fa-location-dot"></i> GPS Siège social
+        <button type="button" class="btn btn-secondary btn-xs" onclick="capturePosition('siege')">
+          <i class="fa-solid fa-location-crosshairs"></i> Ma position actuelle
+        </button>
+      </div>
+      <div class="gps-coords-display" id="siege-coords-display">
+        {% if client.siege_gps_lat %}
+          <i class="fa-solid fa-check-circle" style="color:var(--success)"></i>
+          Lat: <strong id="siege-lat-display">{{ client.siege_gps_lat }}</strong> |
+          Lng: <strong id="siege-lng-display">{{ client.siege_gps_lng }}</strong>
+        {% else %}
+          <i class="fa-solid fa-info-circle c-muted"></i>
+          <span class="c-muted" id="siege-lat-display">Cliquez sur la carte pour positionner le siège</span>
+          <span id="siege-lng-display" style="display:none"></span>
+        {% endif %}
+      </div>
+      <!-- Champs cachés transmis au serveur -->
+      <input type="hidden" name="siege_gps_lat" id="siege_gps_lat" value="{{ client.siege_gps_lat|default:'' }}">
+      <input type="hidden" name="siege_gps_lng" id="siege_gps_lng" value="{{ client.siege_gps_lng|default:'' }}">
+      <input type="hidden" name="siege_gps" id="siege_gps" value="{{ client.siege_gps|default:'' }}">
+      <div id="siege-map" class="map-box"></div>
+    </div>
+
+    <div class="form-section"><i class="fa-solid fa-satellite-dish" style="color:var(--bordeaux)"></i> Site d'installation (différent du siège ?)</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Ville d'installation</label>
+        <input type="text" name="install_ville" value="{{ client.install_ville|default:'' }}">
+      </div>
+      <div class="form-group">
+        <label>Quartier site</label>
+        <input type="text" name="install_quartier" value="{{ client.install_quartier|default:'' }}">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Adresse complète du site</label>
+      <textarea name="install_adresse" rows="2">{{ client.install_adresse|default:'' }}</textarea>
+    </div>
+
+    <!-- GPS SITE D'INSTALLATION sur carte -->
+    <div class="gps-section">
+      <div class="gps-section-title">
+        <i class="fa-solid fa-satellite-dish"></i> GPS Site d'installation
+        <button type="button" class="btn btn-secondary btn-xs" onclick="capturePosition('install')">
+          <i class="fa-solid fa-location-crosshairs"></i> Ma position actuelle
+        </button>
+      </div>
+      <div class="gps-coords-display" id="install-coords-display">
+        {% if client.install_gps_lat %}
+          <i class="fa-solid fa-check-circle" style="color:var(--success)"></i>
+          Lat: <strong id="install-lat-display">{{ client.install_gps_lat }}</strong> |
+          Lng: <strong id="install-lng-display">{{ client.install_gps_lng }}</strong>
+        {% else %}
+          <i class="fa-solid fa-info-circle c-muted"></i>
+          <span class="c-muted" id="install-lat-display">Cliquez sur la carte pour positionner le site</span>
+          <span id="install-lng-display" style="display:none"></span>
+        {% endif %}
+      </div>
+      <input type="hidden" name="install_gps_lat" id="install_gps_lat" value="{{ client.install_gps_lat|default:'' }}">
+      <input type="hidden" name="install_gps_lng" id="install_gps_lng" value="{{ client.install_gps_lng|default:'' }}">
+      <input type="hidden" name="install_gps" id="install_gps" value="{{ client.install_gps|default:'' }}">
+      <div id="install-map" class="map-box"></div>
+    </div>
+  </div>
+  <div class="card-footer">
+    <button type="button" class="btn btn-secondary" onclick="goStep(1)"><i class="fa-solid fa-arrow-left"></i> Précédent</button>
+    <button type="button" class="btn btn-primary" onclick="goStep(3)">Suivant <i class="fa-solid fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     ÉTAPE 3 : Équipements ARTCI
+═══════════════════════════════════════════════════════════ -->
+<div class="card tab-pane" id="step-3">
+  <div class="card-header"><div class="card-title"><i class="fa-solid fa-satellite-dish"></i> Équipements (exigés ARTCI)</div></div>
+  <div class="card-body">
+    <div class="form-section">Modem satellite</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Type de modem</label>
+        <select name="modem_type" id="modemType" onchange="toggleModemAutre()">
+          <option value="">— Sélectionner —</option>
+          <option value="idirect_x7" {% if client.equipement.modem_type == 'idirect_x7' %}selected{% endif %}>iDirect X7</option>
+          <option value="idirect_evo" {% if client.equipement.modem_type == 'idirect_evo' %}selected{% endif %}>iDirect Evolution e8350</option>
+          <option value="hughes_ht2000w" {% if client.equipement.modem_type == 'hughes_ht2000w' %}selected{% endif %}>Hughes HT2000W</option>
+          <option value="hughes_ht1000" {% if client.equipement.modem_type == 'hughes_ht1000' %}selected{% endif %}>Hughes HT1000</option>
+          <option value="comtech_ef" {% if client.equipement.modem_type == 'comtech_ef' %}selected{% endif %}>Comtech EF Data</option>
+          <option value="skywan" {% if client.equipement.modem_type == 'skywan' %}selected{% endif %}>SkyWAN iSky</option>
+          <option value="gilat_skyedge" {% if client.equipement.modem_type == 'gilat_skyedge' %}selected{% endif %}>Gilat SkyEdge</option>
+          <option value="starlink_gen2" {% if client.equipement.modem_type == 'starlink_gen2' %}selected{% endif %}>Starlink Gen 2</option>
+          <option value="starlink_gen3" {% if client.equipement.modem_type == 'starlink_gen3' %}selected{% endif %}>Starlink Gen 3 (Flat HP)</option>
+          <option value="autre" {% if client.equipement.modem_type == 'autre' %}selected{% endif %}>Autre</option>
+        </select>
+      </div>
+      <div class="form-group" id="modemAutreDiv" style="display:none">
+        <label>Préciser le modem</label>
+        <input type="text" name="modem_autre" value="{{ client.equipement.modem_autre|default:'' }}" placeholder="Marque et modèle">
+      </div>
+      <div class="form-group">
+        <label>Modèle précis</label>
+        <input type="text" name="modem_modele" value="{{ client.equipement.modem_modele|default:'' }}">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>N° de série modem</label><input type="text" name="modem_serial" value="{{ client.equipement.modem_serial|default:'' }}"></div>
+      <div class="form-group"><label>Adresse MAC</label><input type="text" name="modem_mac" value="{{ client.equipement.modem_mac|default:'' }}" placeholder="AA:BB:CC:DD:EE:FF"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Bande de fréquence</label>
+        <select name="modem_bande">
+          <option value="">— Sélectionner —</option>
+          <option value="ku" {% if client.equipement.bande_frequence == 'ku' %}selected{% endif %}>Ku-band</option>
+          <option value="ka" {% if client.equipement.bande_frequence == 'ka' %}selected{% endif %}>Ka-band</option>
+          <option value="c" {% if client.equipement.bande_frequence == 'c' %}selected{% endif %}>C-band</option>
+          <option value="leo" {% if client.equipement.bande_frequence == 'leo' %}selected{% endif %}>LEO (Starlink)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Satellite utilisé</label>
+        <select name="satellite">
+          <option value="">— Sélectionner —</option>
+          <option value="intelsat_is37e" {% if client.equipement.satellite == 'intelsat_is37e' %}selected{% endif %}>Intelsat IS-37e</option>
+          <option value="intelsat_is33e" {% if client.equipement.satellite == 'intelsat_is33e' %}selected{% endif %}>Intelsat IS-33e</option>
+          <option value="eutelsat_w3c" {% if client.equipement.satellite == 'eutelsat_w3c' %}selected{% endif %}>Eutelsat W3C</option>
+          <option value="ses5" {% if client.equipement.satellite == 'ses5' %}selected{% endif %}>SES-5</option>
+          <option value="starlink" {% if client.equipement.satellite == 'starlink' %}selected{% endif %}>Starlink (LEO)</option>
+          <option value="autre" {% if client.equipement.satellite == 'autre' %}selected{% endif %}>Autre</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-section">Antenne</div>
+    <div class="form-row">
+      <div class="form-group"><label>Type d'antenne</label><input type="text" name="antenne_type" value="{{ client.equipement.antenne_type|default:'' }}" placeholder="ex: 1.2m Ku-band VSAT"></div>
+      <div class="form-group"><label>N° série antenne</label><input type="text" name="antenne_serial" value="{{ client.equipement.antenne_serial|default:'' }}"></div>
+    </div>
+    <div class="form-section">Paramètres réseau</div>
+    <div class="form-row">
+      <div class="form-group"><label>Débit descendant (Mbps)</label><input type="number" name="debit_dl" value="{{ client.equipement.debit_dl|default:'' }}" step="0.01" min="0"></div>
+      <div class="form-group"><label>Débit montant (Mbps)</label><input type="number" name="debit_ul" value="{{ client.equipement.debit_ul|default:'' }}" step="0.01" min="0"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Adresse IP publique</label><input type="text" name="ip_publique" value="{{ client.equipement.ip_publique|default:'' }}" placeholder="ex: 196.168.1.1"></div>
+      <div class="form-group">
+        <label>Type d'IP</label>
+        <select name="ip_type">
+          <option value="dynamique" {% if client.equipement.ip_type == 'dynamique' %}selected{% endif %}>Dynamique</option>
+          <option value="statique_dediee" {% if client.equipement.ip_type == 'statique_dediee' %}selected{% endif %}>Statique dédiée</option>
+          <option value="statique_partagee" {% if client.equipement.ip_type == 'statique_partagee' %}selected{% endif %}>Statique partagée</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-section">Autres équipements (routeur, switch, UPS…)</div>
+    <div id="autresEquip">
+      <div class="form-row" style="margin-bottom:8px">
+        <input type="text" name="equip_nom[]" placeholder="Désignation (ex: Routeur Cisco)">
+        <input type="text" name="equip_modele[]" placeholder="Marque / Modèle">
+      </div>
+    </div>
+    <button type="button" onclick="addEquip()" class="btn btn-secondary btn-xs" style="margin-top:6px">
+      <i class="fa-solid fa-plus"></i> Ajouter un équipement
+    </button>
+  </div>
+  <div class="card-footer">
+    <button type="button" class="btn btn-secondary" onclick="goStep(2)"><i class="fa-solid fa-arrow-left"></i> Précédent</button>
+    <button type="button" class="btn btn-primary" onclick="goStep(4)">Suivant <i class="fa-solid fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     ÉTAPE 4 : Contrat & Facturation
+     (pré-rempli automatiquement depuis l'offre sélectionnée)
+═══════════════════════════════════════════════════════════ -->
+<div class="card tab-pane" id="step-4">
+  <div class="card-header"><div class="card-title"><i class="fa-solid fa-file-contract"></i> Contrat & Facturation</div></div>
+  <div class="card-body">
+
+    {% if client and contrat %}
+    <div class="alert alert-info" style="margin-bottom:14px">
+      <i class="fa-solid fa-file-contract"></i>
+      <div>Contrat actuel : <strong>{{ contrat.reference }}</strong> — {{ contrat.offre_nom }}
+        <span class="badge" style="background:{% if contrat.statut == 'actif' %}var(--success){% else %}var(--warning){% endif %}">{{ contrat.get_statut_display }}</span>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="form-section">Offre souscrite</div>
+
+    <!-- Données offres en JSON pour auto-fill -->
+    <script id="offres-data" type="application/json">
+    [
+      {% for offre in offres %}
+      {"nom": "{{ offre.nom }}", "code": "{{ offre.code }}", "ht": {{ offre.montant_ht }},
+       "frais": {{ offre.frais_install }}, "tva": {{ offre.tva_taux }},
+       "dl": "{{ offre.debit_dl }}", "ul": "{{ offre.debit_ul }}"}{% if not forloop.last %},{% endif %}
+      {% endfor %}
+    ]
+    </script>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Offre commerciale</label>
+        <select name="offre_nom" id="offreSelect" onchange="fillFromOffre()">
+          <option value="">— Sélectionner une offre —</option>
+          {% for offre in offres %}
+          <option value="{{ offre.nom }}"
+            {% if contrat and contrat.offre_nom == offre.nom %}selected{% endif %}>
+            {{ offre.code }} — {{ offre.nom }}
+          </option>
+          {% endfor %}
+          <option value="CUSTOM" {% if contrat and not contrat.offre and contrat.offre_nom %}selected{% endif %}>
+            Offre personnalisée
+          </option>
+        </select>
+        <input type="text" name="custom_offre_nom" id="customOffreNom"
+          value="{% if contrat and not contrat.offre %}{{ contrat.offre_nom }}{% endif %}"
+          placeholder="Nom de l'offre personnalisée"
+          style="margin-top:8px;display:{% if contrat and not contrat.offre %}block{% else %}none{% endif %};">
+      </div>
+      <div class="form-group">
+        <label>Montant HT mensuel (FCFA) <span class="req">*</span></label>
+        <input type="number" name="montant_ht" id="montantHt" step="1" min="0"
+          placeholder="Rempli auto depuis l'offre"
+          value="{{ contrat.montant_ht|default:'' }}">
+        <small class="field-hint" id="offre-hint" style="color:var(--bordeaux)"></small>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Date de début <span class="req">*</span></label>
+        <input type="date" name="date_debut" id="dateDebut"
+          value="{{ contrat.date_debut|date:'Y-m-d'|default:'' }}"
+          {% if not client %}required{% endif %}>
+      </div>
+      <div class="form-group">
+        <label>Durée (mois)</label>
+        <input type="number" name="duree_mois" id="dureeMois"
+          value="{{ contrat.duree_mois|default:12 }}" min="1">
+        <small class="field-hint" id="date-fin-calc" style="color:var(--bordeaux)"></small>
+      </div>
+    </div>
+
+    <div class="form-section">Paramètres de facturation automatique</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Fréquence de facturation</label>
+        <select name="billing_frequency">
+          {% for f,l in freq_choices %}
+          <option value="{{ f }}" {% if contrat and contrat.frequence_facturation == f %}selected{% endif %}>{{ l }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Jour de facturation</label>
+        <select name="billing_day">
+          <option value="1" {% if contrat and contrat.jour_facturation == 1 %}selected{% endif %}>1er du mois</option>
+          <option value="5" {% if contrat and contrat.jour_facturation == 5 %}selected{% endif %}>5 du mois</option>
+          <option value="10" {% if contrat and contrat.jour_facturation == 10 %}selected{% endif %}>10 du mois</option>
+          <option value="15" {% if contrat and contrat.jour_facturation == 15 %}selected{% endif %}>15 du mois</option>
+          <option value="20" {% if contrat and contrat.jour_facturation == 20 %}selected{% endif %}>20 du mois</option>
+          <option value="0" {% if contrat and contrat.jour_facturation == 0 %}selected{% endif %}>Dernier jour du mois</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Mode de paiement</label>
+        <select name="payment_method">
+          <option value="virement" {% if contrat and contrat.mode_paiement == "virement" %}selected{% endif %}>Virement bancaire</option>
+          <option value="cheque" {% if contrat and contrat.mode_paiement == "cheque" %}selected{% endif %}>Chèque</option>
+          <option value="mobile_money" {% if contrat and contrat.mode_paiement == "mobile_money" %}selected{% endif %}>Mobile Money</option>
+          <option value="wave" {% if contrat and contrat.mode_paiement == "wave" %}selected{% endif %}>Wave</option>
+          <option value="especes" {% if contrat and contrat.mode_paiement == "especes" %}selected{% endif %}>Espèces</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Délai de paiement</label>
+        <select name="payment_delay">
+          <option value="15" {% if contrat and contrat.delai_paiement_jours == 15 %}selected{% endif %}>15 jours</option>
+          <option value="30" {% if not contrat or contrat.delai_paiement_jours == 30 %}selected{% endif %}>30 jours</option>
+          <option value="45" {% if contrat and contrat.delai_paiement_jours == 45 %}selected{% endif %}>45 jours</option>
+          <option value="60" {% if contrat and contrat.delai_paiement_jours == 60 %}selected{% endif %}>60 jours</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Envoi email automatique à réception facture</label>
+      <select name="auto_send_email">
+        <option value="Oui" {% if not contrat or contrat.envoi_email_auto %}selected{% endif %}>Oui — envoyer automatiquement</option>
+        <option value="Non" {% if contrat and not contrat.envoi_email_auto %}selected{% endif %}>Non — envoi manuel</option>
+      </select>
+    </div>
+    <div class="form-section">Notes commerciales</div>
+    <div class="form-group">
+      <label>Notes</label>
+      <textarea name="notes" rows="3" placeholder="Remarques, conditions particulières…">{{ client.notes|default:'' }}</textarea>
+    </div>
+  </div>
+  <div class="card-footer">
+    <button type="button" class="btn btn-secondary" onclick="goStep(3)"><i class="fa-solid fa-arrow-left"></i> Précédent</button>
+    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Enregistrer le client</button>
+  </div>
+</div>
+</form>
+
+<style>
+.step-item{display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;min-width:80px}
+.step-ic{width:32px;height:32px;border-radius:50%;background:#e0e0e8;color:#8b92ad;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.step-item.active .step-ic{background:var(--bordeaux);color:#fff;box-shadow:0 4px 12px rgba(125,17,40,.3)}
+.step-item.done .step-ic{background:var(--success);color:#fff}
+.step-label{font-size:11px;font-weight:600;color:var(--text-muted);text-align:center}
+.step-item.active .step-label{color:var(--bordeaux)}
+.step-line{flex:1;height:2px;background:#e0e0e8;margin-bottom:18px}
+.map-box{height:300px;border:1px solid var(--border);border-radius:12px;margin-top:8px;overflow:hidden}
+.gps-section{background:var(--bg-subtle,#f8f9fb);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px}
+.gps-section-title{font-weight:600;font-size:13px;display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.gps-coords-display{font-size:12px;padding:6px 10px;background:white;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+</style>
+
+{% block extra_js %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+let currentStep = 1;
+
+function goStep(n) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('step-' + n)?.classList.add('active');
+  document.querySelectorAll('.step-item').forEach((el, i) => {
+    el.classList.toggle('active', i + 1 === n);
+    el.classList.toggle('done', i + 1 < n);
+  });
+  currentStep = n;
+  window.scrollTo(0, 0);
+  // Invalider les cartes pour forcer le recalcul de taille
+  if (n === 2) {
+    setTimeout(() => {
+      siegeMapObj && siegeMapObj.invalidateSize();
+      installMapObj && installMapObj.invalidateSize();
+    }, 100);
+  }
+}
+
+function toggleModemAutre() {
+  const v = document.getElementById('modemType')?.value;
+  const d = document.getElementById('modemAutreDiv');
+  if (d) d.style.display = v === 'autre' ? 'block' : 'none';
+}
+
+// ── OFFRE → PRÉ-REMPLISSAGE CONTRAT ──────────────────────────
+const offresData = JSON.parse(document.getElementById('offres-data')?.textContent || '[]');
+function fillFromOffre() {
+  const sel  = document.getElementById('offreSelect');
+  const val  = sel.value;
+  const customDiv = document.getElementById('customOffreNom');
+  if (customDiv) customDiv.style.display = val === 'CUSTOM' ? 'block' : 'none';
+  const offre = offresData.find(o => o.nom === val);
+  if (offre) {
+    const htInput = document.getElementById('montantHt');
+    if (htInput && !htInput.value) htInput.value = offre.ht;  // Seulement si vide
+    const hint = document.getElementById('offre-hint');
+    if (hint) {
+      const ttc = Math.round(offre.ht * (1 + offre.tva / 100));
+      hint.textContent = `Frais d'installation : ${parseInt(offre.frais).toLocaleString('fr-FR')} FCFA HT — TTC mensuel : ~${ttc.toLocaleString('fr-FR')} FCFA`;
+    }
+  } else {
+    const hint = document.getElementById('offre-hint');
+    if (hint) hint.textContent = '';
+  }
+  updateDateFin();
+}
+
+function updateDateFin() {
+  const debut  = document.getElementById('dateDebut')?.value;
+  const duree  = parseInt(document.getElementById('dureeMois')?.value) || 0;
+  const hint   = document.getElementById('date-fin-calc');
+  if (!hint) return;
+  if (debut && duree) {
+    const d = new Date(debut);
+    d.setMonth(d.getMonth() + duree);
+    d.setDate(d.getDate() - 1);
+    hint.textContent = `Date de fin estimée : ${d.toLocaleDateString('fr-FR')}`;
+  } else {
+    hint.textContent = '';
+  }
+}
+
+document.getElementById('dateDebut')?.addEventListener('change', updateDateFin);
+document.getElementById('dureeMois')?.addEventListener('change', updateDateFin);
+
+function addEquip() {
+  const div = document.createElement('div');
+  div.className = 'form-row'; div.style.marginBottom = '8px';
+  div.innerHTML = '<input type="text" name="equip_nom[]" placeholder="Désignation"><input type="text" name="equip_modele[]" placeholder="Marque / Modèle">';
+  document.getElementById('autresEquip').appendChild(div);
+}
+
+// ── CARTES LEAFLET GPS ────────────────────────────────────────
+const ABJ_LAT = 5.3364, ABJ_LNG = -4.0267;
+
+function getStoredCoords(prefix) {
+  const lat = parseFloat(document.getElementById(`${prefix}_gps_lat`)?.value);
+  const lng = parseFloat(document.getElementById(`${prefix}_gps_lng`)?.value);
+  return (!isNaN(lat) && !isNaN(lng)) ? [lat, lng] : null;
+}
+
+function initMap(prefix, defaultLat, defaultLng) {
+  const stored = getStoredCoords(prefix);
+  const [lat, lng] = stored || [defaultLat, defaultLng];
+  const map    = L.map(`${prefix}-map`).setView([lat, lng], stored ? 15 : 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://openstreetmap.org">OpenStreetMap</a>'
+  }).addTo(map);
+  const icon = L.divIcon({
+    html: `<div style="background:var(--bordeaux,#7d1128);width:18px;height:18px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,.4)"></div>`,
+    iconSize: [18, 18], iconAnchor: [9, 18], className: ''
+  });
+  const marker = stored
+    ? L.marker([lat, lng], {draggable: true, icon}).addTo(map)
+    : null;
+  let currentMarker = marker;
+
+  function syncCoords(ll) {
+    document.getElementById(`${prefix}_gps_lat`).value = ll.lat.toFixed(8);
+    document.getElementById(`${prefix}_gps_lng`).value = ll.lng.toFixed(8);
+    document.getElementById(`${prefix}_gps`).value = `${ll.lat.toFixed(6)},${ll.lng.toFixed(6)}`;
+    const latEl  = document.getElementById(`${prefix}-lat-display`);
+    const lngEl  = document.getElementById(`${prefix}-lng-display`);
+    const dispEl = document.getElementById(`${prefix}-coords-display`);
+    if (latEl) latEl.textContent = ll.lat.toFixed(6);
+    if (lngEl) { lngEl.textContent = ll.lng.toFixed(6); lngEl.style.display = ''; }
+    if (dispEl) dispEl.innerHTML = `<i class="fa-solid fa-check-circle" style="color:var(--success)"></i> Lat: <strong>${ll.lat.toFixed(6)}</strong> | Lng: <strong>${ll.lng.toFixed(6)}</strong>`;
+    if (currentMarker) currentMarker.setLatLng(ll);
+    else {
+      currentMarker = L.marker(ll, {draggable: true, icon}).addTo(map);
+      currentMarker.on('dragend', () => syncCoords(currentMarker.getLatLng()));
+    }
+    map.panTo(ll);
+  }
+
+  map.on('click', e => syncCoords(e.latlng));
+  if (currentMarker) currentMarker.on('dragend', () => syncCoords(currentMarker.getLatLng()));
+  return { map, syncCoords };
+}
+
+let siegeMapObj, installMapObj;
+
+// Initialiser les cartes quand l'étape 2 est visible
+function ensureMapsInit() {
+  if (!siegeMapObj) {
+    siegeMapObj  = initMap('siege',   ABJ_LAT, ABJ_LNG);
+    installMapObj = initMap('install', ABJ_LAT + 0.03, ABJ_LNG + 0.05);
+  }
+}
+
+// Géolocalisation bouton "Ma position"
+function capturePosition(prefix) {
+  if (!navigator.geolocation) { alert('Géolocalisation non disponible.'); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    const ll = L.latLng(pos.coords.latitude, pos.coords.longitude);
+    if (prefix === 'siege' && siegeMapObj)   siegeMapObj.syncCoords(ll);
+    if (prefix === 'install' && installMapObj) installMapObj.syncCoords(ll);
+  }, () => alert('Impossible de récupérer votre position.'));
+}
+
+// Init au chargement page
+document.addEventListener('DOMContentLoaded', () => {
+  goStep(1);
+  toggleModemAutre();
+  fillFromOffre();
+  updateDateFin();
+  // Si étape 2 déjà active (ex: erreur de validation), initialiser les cartes
+  if (document.getElementById('step-2')?.classList.contains('active')) {
+    ensureMapsInit();
+  }
+});
+
+// Intercepter goStep pour init cartes
+const _goStep = goStep;
+window.goStep = function(n) {
+  _goStep(n);
+  if (n === 2) setTimeout(ensureMapsInit, 50);
+};
+</script>
+{% endblock %}
+{% endblock %}

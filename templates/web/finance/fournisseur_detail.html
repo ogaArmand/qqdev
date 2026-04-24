@@ -1,0 +1,129 @@
+{% extends "web/base.html" %}
+{% block title %}{{ fournisseur.raison_sociale }} — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+
+<div class="ph">
+  <div>
+    <div class="ph-title">{{ fournisseur.raison_sociale }}</div>
+    <div class="ph-sub">{{ fournisseur.reference }} — Fiche fournisseur</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:fournisseur-update' pk=fournisseur.pk %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-pen"></i> Modifier</a>
+    <a href="{% url 'web:bc-create' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-cart-shopping"></i> Bon de commande</a>
+  </div>
+</div>
+
+<div class="g31">
+  <div style="display:flex;flex-direction:column;gap:14px">
+
+    <!-- Infos principales -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-building"></i> Informations</div></div>
+      <div class="card-body">
+        <div class="stat-row"><span class="sl">Raison sociale</span><span class="sv fw7">{{ fournisseur.raison_sociale }}</span></div>
+        <div class="stat-row"><span class="sl">RCCM</span><span class="sv">{{ fournisseur.rccm|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">N° Contribuable</span><span class="sv">{{ fournisseur.ncc|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">Secteur</span><span class="sv">{{ fournisseur.secteur_activite|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">Contact</span><span class="sv">{{ fournisseur.contact_nom|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">Téléphone</span><span class="sv">{{ fournisseur.telephone|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">Email</span><span class="sv">{% if fournisseur.email %}<a href="mailto:{{ fournisseur.email }}">{{ fournisseur.email }}</a>{% else %}—{% endif %}</span></div>
+        <div class="stat-row"><span class="sl">Ville / Pays</span><span class="sv">{{ fournisseur.ville|default:"—" }} — {{ fournisseur.pays }}</span></div>
+        <div class="stat-row"><span class="sl">Délai livraison</span><span class="sv"><span class="badge b-info">{{ fournisseur.delai_livraison_jours }} jours</span></span></div>
+        <div class="stat-row"><span class="sl">Conditions paiement</span><span class="sv">{{ fournisseur.conditions_paiement|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">Devise</span><span class="sv"><span class="badge b-muted">{{ fournisseur.devise }}</span></span></div>
+        {% if fournisseur.notes %}
+        <div style="margin-top:10px;padding:10px;background:var(--bg-subtle);border-radius:8px;font-size:12px">{{ fournisseur.notes }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Catégories fournitures -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-boxes-stacked"></i> Équipements fournis</div></div>
+      <div class="card-body">
+        {% for cat in fournisseur.categories_fournitures.all %}
+        <div class="stat-row">
+          <span class="sl">{{ cat.nom }}</span>
+          <span class="sv">{{ cat.stock_disponible }} en stock
+            {% if cat.stock_faible %}<span class="badge b-danger" style="font-size:10px">Seuil atteint</span>{% endif %}
+          </span>
+        </div>
+        {% empty %}
+        <div class="c-muted" style="font-size:13px">Aucune catégorie assignée</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Derniers BCs -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i class="fa-solid fa-cart-shopping"></i> Bons de commande récents</div>
+        <a href="{% url 'web:bc-create' %}" class="btn btn-ghost btn-xs">+ Nouveau</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Référence</th><th>Date</th><th>Montant TTC</th><th>Statut</th></tr></thead>
+          <tbody>
+            {% for bc in bons %}
+            <tr>
+              <td class="ref"><a href="{% url 'web:bc-detail' pk=bc.pk %}">{{ bc.reference }}</a></td>
+              <td style="font-size:12px">{{ bc.date_commande|date:"d/m/Y"|default:"—" }}</td>
+              <td>{{ bc.montant_ttc|floatformat:0 }} FCFA</td>
+              <td>
+                <span class="badge {% if bc.statut == 'receptionne' %}b-success{% elif bc.statut == 'brouillon' %}b-muted{% elif bc.statut == 'annule' %}b-danger{% else %}b-primary{% endif %}">
+                  {{ bc.get_statut_display }}
+                </span>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="empty" style="padding:16px;text-align:center">Aucun bon de commande</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Colonne latérale -->
+  <div style="display:flex;flex-direction:column;gap:14px">
+
+    <!-- Tiers comptable -->
+    {% if tiers %}
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-book"></i> Tiers comptable</div></div>
+      <div class="card-body">
+        <div class="stat-row"><span class="sl">Code</span><span class="sv ref">{{ tiers.code }}</span></div>
+        <div class="stat-row"><span class="sl">Type</span><span class="sv"><span class="badge b-warning">Fournisseur</span></span></div>
+        <div class="stat-row"><span class="sl">N° Contribuable</span><span class="sv">{{ tiers.num_contribuable|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">Solde comptable</span><span class="sv fw6">{{ tiers.solde_comptable|floatformat:0 }} FCFA</span></div>
+        <div style="margin-top:10px">
+          <a href="{% url 'web:grand-livre-tiers' %}?tiers={{ tiers.code }}" class="btn btn-secondary btn-xs" style="width:100%;text-align:center">
+            <i class="fa-solid fa-book-open"></i> Grand Livre ce tiers
+          </a>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="card">
+      <div class="card-body" style="font-size:12px;color:var(--text-muted)">
+        <i class="fa-solid fa-triangle-exclamation" style="color:var(--warning)"></i>
+        Tiers comptable non encore créé. Modifiez et sauvegardez la fiche pour le générer.
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Stats -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-chart-bar"></i> Statistiques</div></div>
+      <div class="card-body">
+        <div class="stat-row"><span class="sl">Bons de commande</span><span class="sv fw7">{{ fournisseur.nb_commandes }}</span></div>
+        <div class="stat-row"><span class="sl">Total achats réceptionnés</span><span class="sv fw7">{{ fournisseur.montant_total_achats|floatformat:0 }} FCFA</span></div>
+        <div class="stat-row"><span class="sl">Créé le</span><span class="sv" style="font-size:12px">{{ fournisseur.created_at|date:"d/m/Y" }}</span></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

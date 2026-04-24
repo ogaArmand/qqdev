@@ -1,0 +1,63 @@
+{% extends "web/base.html" %}
+{% block title %}Nouvelle installation — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph"><div><div class="ph-title">Nouvelle installation</div></div>
+  <a href="{% url 'web:install-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a></div>
+<div class="card" style="max-width:700px">
+  <form method="post" action="{% url 'web:install-create' %}">{% csrf_token %}
+  <div class="card-body">
+    <div class="form-row">
+      <div class="form-group"><label>Client <span class="req">*</span></label>
+        <select name="client" id="clientSelect" required><option value="">— Sélectionner —</option>
+          {% for c in clients %}<option value="{{ c.pk }}">{{ c.reference }} — {{ c.raison_sociale }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label>Technicien</label>
+        <select name="technicien"><option value="">— Non assigné —</option>
+          {% for t in techniciens %}<option value="{{ t.pk }}">{{ t.full_name }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="form-group"><label>Offre installée</label><input type="text" name="offre_nom" id="offreNom" placeholder="ex: VSAT Standard 10 Mbps"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Date prévue <span class="req">*</span></label><input type="date" name="date_prevue" required></div>
+      <div class="form-group"><label>Heure</label><input type="time" name="heure_prevue"></div>
+    </div>
+    <div class="form-group"><label>Adresse du site</label><textarea name="adresse_site" id="adresseSite" rows="2"></textarea></div>
+    <div class="form-group"><label>GPS site</label><input type="text" name="gps_site" id="gpsSite" placeholder="lat,lng"></div>
+    <div class="form-group"><label>Instructions</label><textarea name="notes_tech" rows="3"></textarea></div>
+  </div>
+  <div class="card-footer">
+    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Créer l'installation</button>
+  </div>
+  </form>
+</div>
+{{ clients_payload|json_script:"clients-install-data" }}
+<script>
+(function(){
+  const select = document.getElementById('clientSelect');
+  const offreInput = document.getElementById('offreNom');
+  const gpsInput = document.getElementById('gpsSite');
+  const adresseInput = document.getElementById('adresseSite');
+  const payloadNode = document.getElementById('clients-install-data');
+  const payload = payloadNode ? JSON.parse(payloadNode.textContent) : [];
+  const byId = {};
+  payload.forEach(item => { byId[item.id] = item; });
+
+  function fillFromClient() {
+    const clientId = select.value;
+    const info = byId[clientId];
+    if (!info) {
+      offreInput.value = '';
+      gpsInput.value = '';
+      adresseInput.value = '';
+      return;
+    }
+    offreInput.value = info.offre_nom || '';
+    gpsInput.value = info.gps_site || '';
+    adresseInput.value = info.adresse_site || '';
+  }
+
+  if (select) {
+    select.addEventListener('change', fillFromClient);
+    fillFromClient();
+  }
+})();
+</script>
+{% endblock %}

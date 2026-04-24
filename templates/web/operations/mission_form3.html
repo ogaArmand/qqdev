@@ -1,0 +1,82 @@
+{% extends "web/base.html" %}
+{% block title %}{% if mission %}Modifier{% else %}Nouvel ordre de mission{% endif %} — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div><div class="ph-title">{% if mission %}Modifier {{ mission.reference }}{% else %}Nouvel Ordre de Mission{% endif %}</div></div>
+  <a href="{% url 'web:mission-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a>
+</div>
+<div class="card" style="max-width:750px">
+  <form method="post" action="{% if mission %}{% url 'web:mission-update' pk=mission.pk %}{% else %}{% url 'web:mission-create' %}{% endif %}">
+  {% csrf_token %}
+  <div class="card-body">
+    <div class="form-row3">
+      <div class="form-group"><label>Type <span class="req">*</span></label>
+        <select name="type_mission">{% for t,l in type_choices %}<option value="{{ t }}" {% if mission.type_mission == t %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label>Priorité</label>
+        <select name="priorite">{% for p,l in priorite_choices %}<option value="{{ p }}" {% if mission.priorite == p %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Client <span class="req">*</span></label>
+        <select name="client" id="clientSelectMission" required>
+          <option value="">— Sélectionner —</option>
+          {% for c in clients %}<option value="{{ c.pk }}" {% if mission.client_id == c.pk %}selected{% endif %}>{{ c.reference }} — {{ c.raison_sociale }}</option>{% endfor %}
+        </select></div>
+      <div class="form-group"><label>Technicien assigné</label>
+        <select name="technicien">
+          <option value="">— Non assigné —</option>
+          {% for t in techniciens %}<option value="{{ t.pk }}" {% if mission.technicien_id == t.pk %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}
+        </select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Date prévue <span class="req">*</span></label><input type="date" name="date_prevue" value="{{ mission.date_prevue|date:'Y-m-d'|default:'' }}" required></div>
+      <div class="form-group"><label>Heure</label><input type="time" name="heure_prevue" value="{{ mission.heure_prevue|time:'H:i'|default:'' }}"></div>
+    </div>
+    <div class="form-group"><label>Installation liée</label><input type="text" id="installationInfo" value="{% if mission.installation %}{{ mission.installation.reference }}{% endif %}" readonly placeholder="Aucune installation détectée"></div>
+    <div class="form-group"><label>Adresse d'intervention <span class="req">*</span></label>
+      <textarea name="adresse_intervention" id="adresseIntervention">{{ mission.adresse_intervention|default:'' }}</textarea></div>
+    <div class="form-group"><label>GPS</label><input type="text" name="gps_intervention" id="gpsIntervention" value="{{ mission.gps_intervention|default:'' }}" placeholder="lat,lng"></div>
+    <div class="form-group"><label>Équipements à emporter</label>
+      <textarea name="equipements_necessaires">{{ mission.equipements_necessaires|default:'' }}</textarea></div>
+    <div class="form-group"><label>Instructions pour le technicien</label>
+      <textarea name="instructions">{{ mission.instructions|default:'' }}</textarea></div>
+  </div>
+  <div class="card-footer">
+    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> {% if mission %}Enregistrer{% else %}Créer l'ordre de mission{% endif %}</button>
+  </div>
+  </form>
+</div>
+{{ clients_payload|json_script:"clients-mission-data" }}
+<script>
+(function(){
+  const select = document.getElementById('clientSelectMission');
+  const adresseInput = document.getElementById('adresseIntervention');
+  const gpsInput = document.getElementById('gpsIntervention');
+  const installationInfo = document.getElementById('installationInfo');
+  const payloadNode = document.getElementById('clients-mission-data');
+  const payload = payloadNode ? JSON.parse(payloadNode.textContent) : [];
+  const byId = {};
+  payload.forEach(item => { byId[item.id] = item; });
+
+  function fillFromClient() {
+    if (!select) return;
+    const info = byId[select.value];
+    if (!info) {
+      if (installationInfo) installationInfo.value = '';
+      return;
+    }
+    if (adresseInput && !adresseInput.value.trim()) adresseInput.value = info.adresse_intervention || '';
+    if (gpsInput && !gpsInput.value.trim()) gpsInput.value = info.gps_intervention || '';
+    if (installationInfo) installationInfo.value = info.installation_reference || 'Aucune installation détectée';
+  }
+
+  if (select) {
+    select.addEventListener('change', function(){
+      if (adresseInput) adresseInput.value = '';
+      if (gpsInput) gpsInput.value = '';
+      fillFromClient();
+    });
+    fillFromClient();
+  }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "web/base.html" %}
+{% block title %}Bons de commande — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph"><div><div class="ph-title">Bons de Commande</div></div>
+  <a href="{% url 'web:bc-create' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Nouveau BC</a></div>
+<div class="card">
+  <div class="card-header">
+    <form method="get" style="display:flex;gap:8px;flex:1">
+      <select name="statut" style="width:160px" onchange="this.form.submit()">
+        <option value="">Tous statuts</option>
+        {% for s,l in statut_choices %}<option value="{{ s }}" {% if statut_filter == s %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </form>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Réf.</th><th>Fournisseur</th><th>Date</th><th>Total TTC</th><th>Statut</th><th></th></tr></thead>
+    <tbody>
+    {% for bc in bons %}
+    <tr>
+      <td class="ref"><a href="{% url 'web:bc-detail' pk=bc.pk %}">{{ bc.reference }}</a></td>
+      <td class="fw">{{ bc.fournisseur.nom }}</td>
+      <td>{{ bc.date_commande|date:"d/m/Y" }}</td>
+      <td class="fw6">{{ bc.total_ttc|floatformat:0 }} FCFA</td>
+      <td>{% if bc.statut == 'paye' %}<span class="badge b-success">Payé</span>
+          {% elif bc.statut == 'receptionne' %}<span class="badge b-info">Réceptionné</span>
+          {% elif bc.statut == 'approuve' %}<span class="badge b-info">Approuvé</span>
+          {% elif bc.statut == 'brouillon' %}<span class="badge b-gray">Brouillon</span>
+          {% else %}<span class="badge b-bordeaux">{{ bc.get_statut_display }}</span>{% endif %}</td>
+      <td>
+        <a href="{% url 'web:bc-detail' pk=bc.pk %}" class="ib"><i class="fa-solid fa-eye"></i></a>
+        <a href="{% url 'web:bc-print' pk=bc.pk %}" class="ib" target="_blank"><i class="fa-solid fa-print"></i></a>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="empty"><i class="fa-solid fa-file-contract"></i><br>Aucun bon de commande</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

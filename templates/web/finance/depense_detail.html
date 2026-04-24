@@ -1,0 +1,33 @@
+{% extends "web/base.html" %}
+{% block title %}{{ depense.reference }} — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div><div class="ph-title">{{ depense.reference }}</div><div class="ph-sub">{{ depense.libelle }}</div></div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:depense-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a>
+    {% if depense.statut == 'brouillon' %}
+    <form method="post" action="{% url 'web:depense-valider' pk=depense.pk %}">{% csrf_token %}
+      <button type="submit" class="btn btn-success btn-sm"><i class="fa-solid fa-check"></i> Valider</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+<div class="card" style="max-width:600px">
+  <div class="card-header"><div class="card-title"><i class="fa-solid fa-receipt"></i> Détails dépense</div>
+    {% if depense.statut == 'payee' %}<span class="badge b-success">Payée</span>
+    {% elif depense.statut == 'validee' %}<span class="badge b-info">Validée</span>
+    {% else %}<span class="badge b-gray">{{ depense.get_statut_display }}</span>{% endif %}
+  </div>
+  <div class="card-body">
+    <div class="stat-row"><span class="sl">Référence</span><span class="sv fw7">{{ depense.reference }}</span></div>
+    <div class="stat-row"><span class="sl">Libellé</span><span class="sv fw6">{{ depense.libelle }}</span></div>
+    <div class="stat-row"><span class="sl">Catégorie</span><span class="sv">{{ depense.categorie.nom|default:"—" }}</span></div>
+    <div class="stat-row"><span class="sl">Fournisseur</span><span class="sv">{{ depense.fournisseur.nom|default:"—" }}</span></div>
+    <div class="stat-row"><span class="sl">Montant</span><span class="sv fw8 syne" style="font-size:16px;color:var(--bordeaux)">{{ depense.montant|floatformat:0 }} FCFA</span></div>
+    <div class="stat-row"><span class="sl">Mode paiement</span><span class="sv">{{ depense.get_mode_paiement_display }}</span></div>
+    <div class="stat-row"><span class="sl">Date</span><span class="sv">{{ depense.date_depense|date:"d/m/Y" }}</span></div>
+    {% if depense.description %}<div class="divider"></div><p style="font-size:13px;color:var(--text-sec)">{{ depense.description }}</p>{% endif %}
+    {% if depense.justificatif %}<div class="divider"></div><a href="{{ depense.justificatif.url }}" target="_blank" class="btn btn-secondary btn-sm"><i class="fa-solid fa-file"></i> Justificatif</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

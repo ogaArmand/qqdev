@@ -1,0 +1,29 @@
+{% extends "web/base.html" %}
+{% block title %}Prospects — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph"><div><div class="ph-title">Prospects</div></div>
+  <a href="{% url 'web:prospect-create' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Nouveau prospect</a></div>
+<div class="card">
+  <div class="card-header"><form method="get" style="display:flex;gap:8px">
+    <input type="text" name="q" value="{{ q }}" placeholder="Recherche…" style="width:220px">
+    <button type="submit" class="btn btn-secondary btn-sm"><i class="fa-solid fa-magnifying-glass"></i></button>
+  </form></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Réf.</th><th>Nom</th><th>Téléphone</th><th>Ville</th><th>Date</th><th></th></tr></thead>
+    <tbody>
+    {% for p in prospects %}
+    <tr>
+      <td class="ref"><a href="{% url 'web:client-detail' pk=p.pk %}">{{ p.reference }}</a></td>
+      <td class="fw">{{ p.raison_sociale }}</td>
+      <td>{{ p.tel_principal }}</td>
+      <td>{{ p.siege_ville|default:"—" }}</td>
+      <td>{{ p.created_at|date:"d/m/Y" }}</td>
+      <td><a href="{% url 'web:client-detail' pk=p.pk %}" class="ib"><i class="fa-solid fa-eye"></i></a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="empty"><i class="fa-solid fa-user-plus"></i><br>Aucun prospect</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

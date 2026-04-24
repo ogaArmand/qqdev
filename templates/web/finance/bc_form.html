@@ -1,0 +1,53 @@
+{% extends "web/base.html" %}
+{% block title %}Nouveau bon de commande — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph"><div><div class="ph-title">Nouveau Bon de Commande</div></div>
+  <a href="{% url 'web:bc-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a></div>
+<div class="card">
+  <form method="post">{% csrf_token %}
+  <div class="card-body">
+    <div class="form-row">
+      <div class="form-group"><label>Fournisseur <span class="req">*</span></label>
+        <select name="fournisseur" required><option value="">— Sélectionner —</option>
+          {% for f in fournisseurs %}<option value="{{ f.pk }}">{{ f.nom }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label>Date commande <span class="req">*</span></label><input type="date" name="date_commande" required></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Livraison prévue</label><input type="date" name="date_livraison_prev"></div>
+      <div class="form-group"><label>Mode paiement</label>
+        <select name="mode_paiement">{% for m,l in paiement_choices %}<option value="{{ m }}">{{ l }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>TVA (%)</label><input type="number" name="taux_tva" value="18" step="0.01"></div>
+      <div class="form-group"><label>Remise (FCFA)</label><input type="number" name="remise" value="0" min="0"></div>
+    </div>
+    <div class="form-group"><label>Objet de la commande</label><textarea name="objet" rows="2"></textarea></div>
+
+    <div class="form-section">Lignes de commande</div>
+    <div id="lignes">
+      <div class="form-row" style="margin-bottom:8px;align-items:end">
+        <input type="text" name="ligne_designation" placeholder="Désignation *" required>
+        <input type="number" name="ligne_quantite" placeholder="Qté" step="0.001" value="1" style="width:80px">
+        <input type="text" name="ligne_unite" placeholder="Unité" value="unité" style="width:80px">
+        <input type="number" name="ligne_prix" placeholder="Prix unitaire HT" step="1">
+      </div>
+    </div>
+    <button type="button" onclick="addLigne()" class="btn btn-secondary btn-xs" style="margin-top:6px"><i class="fa-solid fa-plus"></i> Ajouter une ligne</button>
+    <div class="form-group mt14"><label>Notes</label><textarea name="notes" rows="2"></textarea></div>
+  </div>
+  <div class="card-footer">
+    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Créer le bon de commande</button>
+  </div>
+  </form>
+</div>
+{% block extra_js %}<script>
+function addLigne(){
+  const div=document.createElement('div');div.className='form-row';div.style.marginBottom='8px';div.style.alignItems='end';
+  div.innerHTML='<input type="text" name="ligne_designation" placeholder="Désignation">'
+    +'<input type="number" name="ligne_quantite" value="1" step="0.001" style="width:80px">'
+    +'<input type="text" name="ligne_unite" value="unité" style="width:80px">'
+    +'<input type="number" name="ligne_prix" placeholder="Prix unitaire" step="1">';
+  document.getElementById('lignes').appendChild(div);
+}
+</script>{% endblock %}
+{% endblock %}

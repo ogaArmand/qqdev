@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="fr"><head>
+<meta charset="UTF-8"><title>{{ bc.reference }}</title>
+<style>
+@page{margin:18mm 20mm;size:A4}
+body{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11px;color:#1a1a2e;margin:0}
+.header{display:flex;justify-content:space-between;border-bottom:3px solid #7d1128;padding-bottom:14px;margin-bottom:18px}
+.logo{font-size:16px;font-weight:900;color:#7d1128} .logo-sub{font-size:9px;color:#8b92ad;letter-spacing:2px;text-transform:uppercase;margin-top:3px}
+.doc-title{font-size:18px;font-weight:900;text-align:right} .doc-ref{color:#7d1128;font-size:13px;font-weight:700;text-align:right}
+.parties{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:18px}
+.pt{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#8b92ad;margin-bottom:6px}
+.pn{font-size:13px;font-weight:700;margin-bottom:4px} .pi{font-size:11px;color:#555;line-height:1.7}
+table{width:100%;border-collapse:collapse;margin-bottom:14px}
+thead{background:#7d1128} th{color:#fff;padding:7px 9px;font-size:9.5px;text-transform:uppercase;letter-spacing:.8px;font-weight:700;text-align:left}
+td{padding:8px 9px;font-size:11px;border-bottom:1px solid #eee}
+.text-right{text-align:right}
+tfoot td{font-weight:700;background:#f7f8fc}
+.sig{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+.sig-box{border:1px solid #dde1e8;height:55px;border-radius:5px;margin-top:5px}
+.footer{position:fixed;bottom:0;width:100%;font-size:9px;color:#aaa;text-align:center;border-top:1px solid #eee;padding-top:6px}
+</style></head><body>
+<div class="header">
+  <div>
+    <div class="logo">QUANTIS CI TELECOM</div>
+    <div class="logo-sub">Serenae Group</div>
+    <div style="font-size:10px;color:#555;margin-top:8px">Abidjan, Côte d'Ivoire</div>
+  </div>
+  <div>
+    <div class="doc-title">BON DE COMMANDE</div>
+    <div class="doc-ref">{{ bc.reference }}</div>
+    <div style="font-size:10px;color:#555;text-align:right;margin-top:5px">{{ bc.date_commande|date:"d/m/Y" }}</div>
+  </div>
+</div>
+<div class="parties">
+  <div><div class="pt">Acheteur</div><div class="pn">QUANTIS CI TELECOM</div><div class="pi">Serenae Group<br>Abidjan — Côte d'Ivoire</div></div>
+  <div><div class="pt">Fournisseur</div><div class="pn">{{ bc.fournisseur.nom }}</div><div class="pi">{{ bc.fournisseur.adresse|default:"" }}<br>{{ bc.fournisseur.email|default:"" }}</div></div>
+</div>
+<table>
+  <thead><tr><th>Désignation</th><th>Qté</th><th>Unité</th><th class="text-right">Prix unitaire HT</th><th class="text-right">Total HT</th></tr></thead>
+  <tbody>{% for l in bc.lignes.all %}<tr>
+    <td>{{ l.designation }}</td><td>{{ l.quantite }}</td><td>{{ l.unite }}</td>
+    <td class="text-right">{{ l.prix_unitaire|floatformat:0 }} FCFA</td>
+    <td class="text-right">{{ l.total|floatformat:0 }} FCFA</td>
+  </tr>{% endfor %}</tbody>
+  <tfoot>
+    <tr><td colspan="4" class="text-right">Sous-total HT</td><td class="text-right">{{ bc.sous_total|floatformat:0 }} FCFA</td></tr>
+    <tr><td colspan="4" class="text-right">TVA {{ bc.taux_tva }}%</td><td class="text-right">{{ bc.montant_tva|floatformat:0 }} FCFA</td></tr>
+    {% if bc.remise %}<tr><td colspan="4" class="text-right">Remise</td><td class="text-right">-{{ bc.remise|floatformat:0 }} FCFA</td></tr>{% endif %}
+    <tr style="background:#f9e8ec"><td colspan="4" class="text-right" style="font-weight:900;color:#7d1128">TOTAL TTC</td><td class="text-right" style="font-weight:900;color:#7d1128;font-size:13px">{{ bc.total_ttc|floatformat:0 }} FCFA</td></tr>
+  </tfoot>
+</table>
+<div style="font-size:11px;color:#555">Mode de règlement : {{ bc.get_mode_paiement_display }}<br>
+{% if bc.conditions_paiement %}Conditions : {{ bc.conditions_paiement }}{% endif %}</div>
+<div class="sig">
+  <div><div style="font-size:10px;font-weight:600">Émetteur — QUANTIS CI TELECOM</div><div class="sig-box"></div></div>
+  <div><div style="font-size:10px;font-weight:600">Fournisseur — {{ bc.fournisseur.nom }}</div><div class="sig-box"></div></div>
+</div>
+<div class="footer">QUANTIS CI TELECOM — BC {{ bc.reference }} — {% now "d/m/Y" %}</div>
+</body></html>

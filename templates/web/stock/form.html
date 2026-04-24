@@ -1,0 +1,42 @@
+{% extends "web/base.html" %}
+{% block title %}{% if equipement %}Modifier{% else %}Nouvel équipement{% endif %} — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph"><div><div class="ph-title">{% if equipement %}Modifier {{ equipement.reference }}{% else %}Ajouter un équipement{% endif %}</div></div>
+  <a href="{% url 'web:stock-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a></div>
+<div class="card" style="max-width:700px">
+  <form method="post" action="{% if equipement %}{% url 'web:stock-update' pk=equipement.pk %}{% else %}{% url 'web:stock-create' %}{% endif %}">{% csrf_token %}
+  <div class="card-body">
+    <div class="form-row">
+      <div class="form-group"><label>Catégorie <span class="req">*</span></label>
+        <select name="categorie" required><option value="">— Sélectionner —</option>
+          {% for c in categories %}<option value="{{ c.pk }}" {% if equipement.categorie_id == c.pk %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label>Statut</label>
+        <select name="statut">{% for s,l in statut_choices %}<option value="{{ s }}" {% if equipement.statut == s %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="form-group"><label>Désignation <span class="req">*</span></label>
+      <input type="text" name="designation" value="{{ equipement.designation|default:'' }}" required></div>
+    <div class="form-row">
+      <div class="form-group"><label>Marque</label><input type="text" name="marque" value="{{ equipement.marque|default:'' }}"></div>
+      <div class="form-group"><label>Modèle</label><input type="text" name="modele" value="{{ equipement.modele|default:'' }}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>N° de série</label><input type="text" name="numero_serie" value="{{ equipement.numero_serie|default:'' }}"></div>
+      <div class="form-group"><label>Emplacement / Entrepôt</label><input type="text" name="emplacement" value="{{ equipement.emplacement|default:'' }}"></div>
+    </div>
+    <div class="form-section">Informations d'achat</div>
+    <div class="form-row">
+      <div class="form-group"><label>Date d'achat</label><input type="date" name="date_achat" value="{{ equipement.date_achat|date:'Y-m-d'|default:'' }}"></div>
+      <div class="form-group"><label>Prix d'achat HT (FCFA)</label><input type="number" name="prix_achat_ht" step="1" value="{{ equipement.prix_achat_ht|default:'' }}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Fournisseur</label><input type="text" name="fournisseur" value="{{ equipement.fournisseur|default:'' }}"></div>
+      <div class="form-group"><label>Fin de garantie</label><input type="date" name="date_fin_garantie" value="{{ equipement.date_fin_garantie|date:'Y-m-d'|default:'' }}"></div>
+    </div>
+    <div class="form-group"><label>Notes</label><textarea name="notes">{{ equipement.notes|default:'' }}</textarea></div>
+  </div>
+  <div class="card-footer">
+    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> {% if equipement %}Modifier{% else %}Enregistrer{% endif %}</button>
+  </div>
+  </form>
+</div>
+{% endblock %}

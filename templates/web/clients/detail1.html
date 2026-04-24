@@ -1,0 +1,154 @@
+{% extends "web/base.html" %}
+{% block title %}{{ client.raison_sociale }} — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div>
+    <div class="ph-title">{{ client.raison_sociale }}</div>
+    <div class="ph-sub">{{ client.reference }} &nbsp;·&nbsp; {{ client.get_type_client_display }}</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:client-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a>
+    <a href="{% url 'web:contrat-create' pk=client.pk %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-file-contract"></i> Nouveau contrat</a>
+    <a href="{% url 'web:client-update' pk=client.pk %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-pen"></i> Modifier</a>
+  </div>
+</div>
+
+<div class="g31">
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <!-- Identité -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-building"></i> Identité juridique</div>
+        {% if client.statut == 'actif' %}<span class="badge b-success">Actif</span>
+        {% elif client.statut == 'suspendu' %}<span class="badge b-warning">Suspendu</span>
+        {% elif client.statut == 'resilie' %}<span class="badge b-danger">Résilié</span>
+        {% else %}<span class="badge b-info">{{ client.get_statut_display }}</span>{% endif %}
+      </div>
+      <div class="card-body">
+        <div class="stat-row"><span class="sl">RCCM</span><span class="sv">{{ client.rccm|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">NCC (DGI)</span><span class="sv">{{ client.ncc|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">Secteur</span><span class="sv">{{ client.secteur_activite|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">Représentant légal</span><span class="sv fw6">{{ client.nom_representant }}</span></div>
+        <div class="stat-row"><span class="sl">Qualité</span><span class="sv">{{ client.rep_qualite|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">Pièce d'identité</span><span class="sv">{{ client.rep_piece_type|default:"" }} {{ client.rep_piece_num|default:"—" }}</span></div>
+      </div>
+    </div>
+
+    <!-- Coordonnées -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-phone"></i> Coordonnées</div></div>
+      <div class="card-body">
+        <div class="stat-row"><span class="sl">Tél. principal</span><span class="sv fw6">{{ client.tel_principal }}</span></div>
+        <div class="stat-row"><span class="sl">Tél. secondaire</span><span class="sv">{{ client.tel_secondaire|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">Email pro</span><span class="sv">{{ client.email_pro }}</span></div>
+        <div class="stat-row"><span class="sl">Email CC</span><span class="sv">{{ client.email_cc|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">Siège social</span><span class="sv">{{ client.siege_quartier }} {{ client.siege_ville }}</span></div>
+        <div class="stat-row"><span class="sl">Boîte postale</span><span class="sv">{{ client.boite_postale|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">Site d'installation</span><span class="sv">{{ client.install_ville|default:"—" }} — {{ client.install_adresse|default:"" }}</span></div>
+      </div>
+    </div>
+
+    <!-- Équipement -->
+    {% if client.equipement %}
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-satellite-dish"></i> Équipements ARTCI</div></div>
+      <div class="card-body">
+        {% with eq=client.equipement %}
+        <div class="stat-row"><span class="sl">Modem</span><span class="sv fw6">{{ eq.get_modem_display_label|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">Modèle</span><span class="sv">{{ eq.modem_modele|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">N° série</span><span class="sv">{{ eq.modem_serial|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">MAC</span><span class="sv">{{ eq.modem_mac|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">Bande / Satellite</span><span class="sv">{{ eq.bande_frequence }} / {{ eq.satellite }}</span></div>
+        <div class="stat-row"><span class="sl">Débit DL / UL</span><span class="sv">{{ eq.debit_dl|default:"—" }} / {{ eq.debit_ul|default:"—" }} Mbps</span></div>
+        <div class="stat-row"><span class="sl">IP publique</span><span class="sv">{{ eq.ip_publique|default:"—" }} ({{ eq.ip_type|default:"" }})</span></div>
+        {% endwith %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <!-- Contrats -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-file-contract"></i> Contrats</div>
+        <a href="{% url 'web:contrat-create' pk=client.pk %}" class="btn btn-primary btn-xs"><i class="fa-solid fa-plus"></i> Nouveau</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Réf.</th><th>Offre</th><th>Fréquence</th><th>Montant HT</th><th>Statut</th><th>Prochaine fact.</th></tr></thead>
+          <tbody>
+          {% for ct in contrats %}
+          <tr>
+            <td class="ref">{{ ct.reference }}</td>
+            <td class="fw">{{ ct.offre_nom }}</td>
+            <td>{{ ct.get_frequence_facturation_display }}</td>
+            <td>{{ ct.montant_ht|floatformat:0 }} FCFA</td>
+            <td>
+              {% if ct.statut == 'actif' %}<span class="badge b-success">Actif</span>
+              {% else %}<span class="badge b-gray">{{ ct.get_statut_display }}</span>{% endif %}
+            </td>
+            <td>{{ ct.prochaine_facture|date:"d/m/Y"|default:"—" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="text-center c-muted" style="padding:20px">Aucun contrat</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Incidents récents -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-triangle-exclamation"></i> Incidents récents</div>
+        <a href="{% url 'web:incident-create' %}" class="btn btn-ghost btn-xs">Signaler</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Réf.</th><th>Titre</th><th>Priorité</th><th>Statut</th></tr></thead>
+          <tbody>
+          {% for inc in incidents %}
+          <tr>
+            <td class="ref"><a href="{% url 'web:incident-detail' pk=inc.pk %}">{{ inc.reference }}</a></td>
+            <td>{{ inc.titre|truncatechars:30 }}</td>
+            <td>{% if inc.priorite == 'critique' %}<span class="badge b-danger">Critique</span>
+                {% elif inc.priorite == 'elevee' %}<span class="badge b-warning">Élevée</span>
+                {% else %}<span class="badge b-info">{{ inc.get_priorite_display }}</span>{% endif %}</td>
+            <td>{% if inc.statut == 'resolu' %}<span class="badge b-success">Résolu</span>
+                {% else %}<span class="badge b-bordeaux">{{ inc.get_statut_display }}</span>{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="text-center c-muted" style="padding:16px">Aucun incident</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Dernières factures -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-file-invoice"></i> Factures récentes</div>
+        <a href="{% url 'web:facture-list' %}" class="btn btn-ghost btn-xs">Voir tout</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Réf.</th><th>Période</th><th>Montant TTC</th><th>Statut</th></tr></thead>
+          <tbody>
+          {% for fac in factures %}
+          <tr>
+            <td class="ref"><a href="{% url 'web:facture-detail' pk=fac.pk %}">{{ fac.reference }}</a></td>
+            <td>{{ fac.libelle_periode }}</td>
+            <td class="fw6">{{ fac.montant_ttc|floatformat:0 }} FCFA</td>
+            <td>{% if fac.statut == 'payee' %}<span class="badge b-success">Payée</span>
+                {% elif fac.statut == 'en_retard' %}<span class="badge b-danger">Retard</span>
+                {% elif fac.statut == 'emise' %}<span class="badge b-info">Émise</span>
+                {% else %}<span class="badge b-gray">{{ fac.get_statut_display }}</span>{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="text-center c-muted" style="padding:16px">Aucune facture</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

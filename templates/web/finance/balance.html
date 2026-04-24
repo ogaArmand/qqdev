@@ -1,0 +1,43 @@
+{% extends "web/base.html" %}
+{% block title %}Balance — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph"><div><div class="ph-title">Balance Générale</div></div>
+  <form method="get" style="display:flex;gap:8px">
+    <select name="periode" style="width:180px" onchange="this.form.submit()">
+      <option value="">Sélectionner une période</option>
+      {% for p in periodes %}<option value="{{ p.pk }}" {% if periode_id == p.pk|stringformat:'s' %}selected{% endif %}>{{ p.nom }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+{% if balance %}
+<div class="card">
+  <div class="card-header"><div class="card-title"><i class="fa-solid fa-scale-balanced"></i> Balance</div>
+    <span class="badge {% if balance.equilibre %}b-success{% else %}b-danger{% endif %}">{% if balance.equilibre %}Équilibrée{% else %}Déséquilibrée{% endif %}</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>N° Compte</th><th>Libellé</th><th class="text-right">Débit</th><th class="text-right">Crédit</th><th class="text-right">Solde Débiteur</th><th class="text-right">Solde Créditeur</th></tr></thead>
+      <tbody>
+      {% for l in balance.lignes %}
+      <tr>
+        <td class="ref">{{ l.numero }}</td><td>{{ l.nom }}</td>
+        <td class="text-right">{{ l.total_debit|floatformat:0 }}</td>
+        <td class="text-right">{{ l.total_credit|floatformat:0 }}</td>
+        <td class="text-right fw6 c-success">{% if l.solde_debit %}{{ l.solde_debit|floatformat:0 }}{% endif %}</td>
+        <td class="text-right fw6 c-danger">{% if l.solde_credit %}{{ l.solde_credit|floatformat:0 }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+      <tfoot><tr style="background:#f0f2f5;font-weight:700">
+        <td colspan="2">TOTAUX</td>
+        <td class="text-right">{{ balance.total_debit|floatformat:0 }}</td>
+        <td class="text-right">{{ balance.total_credit|floatformat:0 }}</td>
+        <td></td><td></td>
+      </tr></tfoot>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card"><div class="empty"><i class="fa-solid fa-scale-balanced"></i><br>Sélectionner une période pour afficher la balance</div></div>
+{% endif %}
+{% endblock %}

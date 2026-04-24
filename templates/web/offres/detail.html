@@ -1,0 +1,32 @@
+{% extends "web/base.html" %}
+{% block title %}{{ offre.nom }} — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div><div class="ph-title">{{ offre.nom }}</div><div class="ph-sub">{{ offre.code }} — {{ offre.get_type_offre_display }}</div></div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:offre-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a>
+    <a href="{% url 'web:offre-update' pk=offre.pk %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-pen"></i> Modifier</a>
+  </div>
+</div>
+<div class="g13">
+  <div class="card">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-tags"></i> Détails</div>
+      {% if offre.active %}<span class="badge b-success">Active</span>{% else %}<span class="badge b-gray">Inactive</span>{% endif %}
+    </div>
+    <div class="card-body">
+      <div class="stat-row"><span class="sl">Prix mensuel HT</span><span class="sv fw8 syne" style="color:var(--bordeaux);font-size:18px">{{ offre.montant_ht|floatformat:0 }} FCFA</span></div>
+      <div class="stat-row"><span class="sl">Prix TTC (TVA 18%)</span><span class="sv fw6">{{ offre.montant_ttc|floatformat:0 }} FCFA</span></div>
+      <div class="stat-row"><span class="sl">Frais installation</span><span class="sv">{{ offre.frais_install|floatformat:0|default:"0" }} FCFA</span></div>
+      <div class="stat-row"><span class="sl">Débit DL / UL</span><span class="sv fw6">{{ offre.debit_dl|default:"—" }} / {{ offre.debit_ul|default:"—" }}</span></div>
+      <div class="stat-row"><span class="sl">Latence</span><span class="sv">{{ offre.latence|default:"—" }}</span></div>
+      <div class="stat-row"><span class="sl">SLA Uptime</span><span class="sv fw6">{{ offre.sla_uptime|default:"—" }}</span></div>
+      <div class="stat-row"><span class="sl">Technologie</span><span class="sv">{{ offre.technologie|default:"—" }}</span></div>
+      <div class="stat-row"><span class="sl">Clients actifs</span><span class="sv fw7">{{ offre.nb_clients_actifs }}</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-align-left"></i> Description</div></div>
+    <div class="card-body"><p style="font-size:13.5px;line-height:1.7">{{ offre.description|default:"Aucune description." }}</p></div>
+  </div>
+</div>
+{% endblock %}

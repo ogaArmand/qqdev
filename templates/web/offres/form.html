@@ -1,0 +1,37 @@
+{% extends "web/base.html" %}
+{% block title %}{% if offre %}Modifier{% else %}Nouvelle offre{% endif %} — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph"><div><div class="ph-title">{% if offre %}Modifier {{ offre.nom }}{% else %}Nouvelle offre{% endif %}</div></div>
+  <a href="{% url 'web:offre-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a></div>
+<div class="card" style="max-width:700px">
+  <form method="post" action="{% if offre %}{% url 'web:offre-update' pk=offre.pk %}{% else %}{% url 'web:offre-create' %}{% endif %}">{% csrf_token %}
+  <div class="card-body">
+    <div class="form-row">
+      <div class="form-group"><label>Code <span class="req">*</span></label><input type="text" name="code" value="{{ offre.code|default:'' }}" required placeholder="ex: VSAT-STD-M"></div>
+      <div class="form-group"><label>Nom <span class="req">*</span></label><input type="text" name="nom" value="{{ offre.nom|default:'' }}" required></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Type</label>
+        <select name="type_offre">{% for t,l in type_choices %}<option value="{{ t }}" {% if offre.type_offre == t %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label>Montant HT mensuel (FCFA) <span class="req">*</span></label><input type="number" name="montant_ht" value="{{ offre.montant_ht|default:'' }}" step="1" required></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Débit descendant</label><input type="text" name="debit_dl" value="{{ offre.debit_dl|default:'' }}" placeholder="ex: 10 Mbps"></div>
+      <div class="form-group"><label>Débit montant</label><input type="text" name="debit_ul" value="{{ offre.debit_ul|default:'' }}" placeholder="ex: 2 Mbps"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Latence</label><input type="text" name="latence" value="{{ offre.latence|default:'' }}" placeholder="ex: < 600ms"></div>
+      <div class="form-group"><label>SLA Uptime</label><input type="text" name="sla_uptime" value="{{ offre.sla_uptime|default:'' }}" placeholder="ex: 99.5%"></div>
+    </div>
+    <div class="form-group"><label>Technologie</label><input type="text" name="technologie" value="{{ offre.technologie|default:'' }}" placeholder="ex: VSAT Ku-band / Intelsat"></div>
+    <div class="form-group"><label>Description</label><textarea name="description">{{ offre.description|default:'' }}</textarea></div>
+    {% if offre %}<div class="form-group"><label style="display:flex;gap:8px;align-items:center;cursor:pointer">
+      <input type="checkbox" name="active" {% if offre.active %}checked{% endif %} style="width:auto"> Offre active
+    </label></div>{% endif %}
+  </div>
+  <div class="card-footer">
+    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> {% if offre %}Modifier{% else %}Créer l'offre{% endif %}</button>
+  </div>
+  </form>
+</div>
+{% endblock %}

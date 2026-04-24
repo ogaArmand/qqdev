@@ -1,0 +1,123 @@
+{% extends "web/base.html" %}
+{% block title %}Tiers — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+
+<div class="ph">
+  <div>
+    <div class="ph-title">Tiers Comptables</div>
+    <div class="ph-sub">Clients, Fournisseurs, Employés — Source unique OHADA</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:balance-tiers' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-balance-scale"></i> Balance Tiers</a>
+    <a href="{% url 'web:grand-livre-tiers' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-book-open"></i> Grand Livre Tiers</a>
+  </div>
+</div>
+
+<!-- Info tiers -->
+<div class="alert alert-info" style="margin-bottom:14px">
+  <i class="fa-solid fa-circle-info"></i>
+  <div>
+    Les tiers sont créés <strong>automatiquement</strong> lors de l'enregistrement d'un client ou d'un fournisseur.
+    Chaque tiers reçoit un code unique (CLI-XXXXX pour les clients, FRN-XXXXX pour les fournisseurs) utilisé dans les écritures comptables.
+  </div>
+</div>
+
+<!-- Filtres -->
+<div class="card" style="margin-bottom:14px">
+  <div class="card-body" style="padding:14px">
+    <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+      <div class="form-group" style="margin:0">
+        <label style="font-size:11px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">Type</label>
+        <select name="type" style="width:180px" onchange="this.form.submit()">
+          <option value="">Tous les types</option>
+          {% for v,l in type_choices %}<option value="{{ v }}" {% if type_filter == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label style="font-size:11px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">Recherche</label>
+        <input type="text" name="q" value="{{ q }}" placeholder="Code ou nom…" style="width:200px">
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-filter"></i> Filtrer</button>
+      <a href="{% url 'web:tiers-list' %}" class="btn btn-ghost btn-sm">Réinitialiser</a>
+    </form>
+  </div>
+</div>
+
+<!-- Compteurs par type -->
+<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+  <a href="{% url 'web:tiers-list' %}" class="btn btn-xs {% if not type_filter %}btn-primary{% else %}btn-secondary{% endif %}">
+    Tous <span style="opacity:.7">({{ tiers|length }})</span>
+  </a>
+  {% for v,l in type_choices %}
+  <a href="?type={{ v }}" class="btn btn-xs {% if type_filter == v %}btn-primary{% else %}btn-secondary{% endif %}">{{ l }}</a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Nom</th>
+          <th>Type</th>
+          <th>Email</th>
+          <th>N° Contribuable</th>
+          <th>Lien métier</th>
+          <th>Solde</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tiers %}
+        <tr>
+          <td class="ref">{{ t.code }}</td>
+          <td class="fw">{{ t.nom|truncatechars:30 }}</td>
+          <td>
+            <span class="badge {% if t.type_tiers == 'client' %}b-primary{% elif t.type_tiers == 'fournisseur' %}b-warning{% elif t.type_tiers == 'employe' %}b-info{% elif t.type_tiers == 'etat' %}b-success{% else %}b-muted{% endif %}" style="font-size:10px">
+              {{ t.get_type_tiers_display }}
+            </span>
+          </td>
+          <td style="font-size:12px">
+            {% if t.email %}<a href="mailto:{{ t.email }}" style="color:inherit">{{ t.email|truncatechars:20 }}</a>{% else %}—{% endif %}
+          </td>
+          <td style="font-size:12px">{{ t.num_contribuable|default:"—" }}</td>
+          <td style="font-size:11px">
+            {% if t.client_lie %}
+              <a href="{% url 'web:client-detail' pk=t.client_lie.pk %}" style="color:var(--bordeaux)">
+                <i class="fa-solid fa-user"></i> {{ t.client_lie.reference }}
+              </a>
+            {% elif t.fournisseur_lie %}
+              <a href="{% url 'web:fournisseur-detail' pk=t.fournisseur_lie.pk %}" style="color:var(--bordeaux)">
+                <i class="fa-solid fa-truck"></i> {{ t.fournisseur_lie.reference }}
+              </a>
+            {% elif t.user_lie %}
+              <span><i class="fa-solid fa-user-tie"></i> {{ t.user_lie.full_name }}</span>
+            {% else %}
+              <span class="c-muted">—</span>
+            {% endif %}
+          </td>
+          <td style="font-size:12px;font-weight:600;color:{% if t.solde_comptable >= 0 %}var(--success){% else %}var(--danger){% endif %}">
+            {{ t.solde_comptable|floatformat:0 }} FCFA
+          </td>
+          <td>
+            <a href="{% url 'web:grand-livre-tiers' %}?tiers={{ t.code }}" class="ib" title="Grand Livre ce tiers">
+              <i class="fa-solid fa-book-open" style="font-size:12px"></i>
+            </a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="empty" style="padding:30px;text-align:center">
+            <i class="fa-solid fa-users" style="font-size:28px;opacity:.3;display:block;margin-bottom:8px"></i>
+            Aucun tiers<br>
+            <span class="c-muted" style="font-size:12px">Créez des clients ou des fournisseurs pour générer automatiquement leurs tiers comptables.</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

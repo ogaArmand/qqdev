@@ -1,0 +1,65 @@
+{% extends "web/base.html" %}
+{% block title %}{{ mission.reference }} — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div><div class="ph-title">{{ mission.reference }}</div>
+  <div class="ph-sub">{{ mission.get_type_mission_display }} — {{ mission.client.raison_sociale }}</div></div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:mission-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a>
+    <a href="{% url 'web:mission-print' pk=mission.pk %}" class="btn btn-secondary btn-sm" target="_blank"><i class="fa-solid fa-print"></i> Imprimer</a>
+  </div>
+</div>
+<div class="g13">
+  <div class="card">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-clipboard-list"></i> Détails</div>
+      {% if mission.priorite == 'critique' %}<span class="badge b-danger">Critique</span>
+      {% elif mission.priorite == 'urgent' %}<span class="badge b-warning">Urgent</span>
+      {% else %}<span class="badge b-gray">{{ mission.get_priorite_display }}</span>{% endif %}
+    </div>
+    <div class="card-body">
+      <div class="stat-row"><span class="sl">Référence</span><span class="sv fw7">{{ mission.reference }}</span></div>
+      <div class="stat-row"><span class="sl">Type</span><span class="sv">{{ mission.get_type_mission_display }}</span></div>
+      <div class="stat-row"><span class="sl">Client</span><span class="sv fw6"><a href="{% url 'web:client-detail' pk=mission.client.pk %}">{{ mission.client.raison_sociale }}</a></span></div>
+      <div class="stat-row"><span class="sl">Technicien</span><span class="sv">{{ mission.technicien.full_name|default:"Non assigné" }}</span></div>
+      <div class="stat-row"><span class="sl">Date prévue</span><span class="sv fw6">{{ mission.date_prevue|date:"d/m/Y" }} {% if mission.heure_prevue %}à {{ mission.heure_prevue|time:"H:i" }}{% endif %}</span></div>
+      <div class="stat-row"><span class="sl">Date réalisée</span><span class="sv">{{ mission.date_realisee|date:"d/m/Y"|default:"—" }}</span></div>
+      <div class="stat-row"><span class="sl">Adresse</span><span class="sv">{{ mission.adresse_intervention }}</span></div>
+      {% if mission.equipements_necessaires %}
+      <div class="divider"></div>
+      <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:5px">ÉQUIPEMENTS À EMPORTER</div>
+      <div style="font-size:13px">{{ mission.equipements_necessaires|linebreaks }}</div>
+      {% endif %}
+      {% if mission.instructions %}
+      <div class="divider"></div>
+      <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:5px">INSTRUCTIONS</div>
+      <div style="font-size:13px">{{ mission.instructions|linebreaks }}</div>
+      {% endif %}
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <!-- Changer statut -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-gear"></i> Mise à jour statut</div></div>
+      <div class="card-body">
+        <form method="post" action="{% url 'web:mission-statut' pk=mission.pk %}">{% csrf_token %}
+          <div class="form-group"><label>Statut</label>
+            <select name="statut">{% for s,l in mission.STATUT_CHOICES %}<option value="{{ s }}" {% if mission.statut == s %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-check"></i> Mettre à jour</button>
+        </form>
+      </div>
+    </div>
+    <!-- Rapport terrain -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-file-lines"></i> Rapport terrain</div></div>
+      <div class="card-body">
+        <form method="post" action="{% url 'web:mission-update' pk=mission.pk %}">{% csrf_token %}
+          <div class="form-group"><textarea name="rapport_terrain" rows="5" placeholder="Compte-rendu d'intervention…">{{ mission.rapport_terrain }}</textarea></div>
+          <div class="form-group"><label>Date réalisée</label><input type="date" name="date_realisee" value="{{ mission.date_realisee|date:'Y-m-d'|default:'' }}"></div>
+          <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-save"></i> Sauvegarder</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

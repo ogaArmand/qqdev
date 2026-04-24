@@ -1,0 +1,124 @@
+{% extends "web/base.html" %}
+{% block title %}Balance Tiers — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+
+<div class="ph">
+  <div>
+    <div class="ph-title">Balance Tiers</div>
+    <div class="ph-sub">Soldes par tiers — Clients, Fournisseurs, Employés</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:grand-livre-tiers' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-book-open"></i> Grand Livre Tiers</a>
+    <a href="{% url 'web:balance-clients' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-users-gear"></i> Balance Clients</a>
+  </div>
+</div>
+
+<!-- Filtres -->
+<div class="card" style="margin-bottom:14px">
+  <div class="card-body" style="padding:14px">
+    <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+      <div class="form-group" style="margin:0">
+        <label style="font-size:11px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">Type de tiers</label>
+        <select name="type" style="width:180px" onchange="this.form.submit()">
+          <option value="">Tous les tiers</option>
+          {% for v,l in type_choices %}<option value="{{ v }}" {% if type_filter == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label style="font-size:11px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">Du</label>
+        <input type="date" name="date_debut" value="{{ request.GET.date_debut }}" style="width:140px">
+      </div>
+      <div class="form-group" style="margin:0">
+        <label style="font-size:11px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">Au</label>
+        <input type="date" name="date_fin" value="{{ request.GET.date_fin }}" style="width:140px">
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-filter"></i> Filtrer</button>
+      <a href="{% url 'web:balance-tiers' %}" class="btn btn-ghost btn-sm">Réinitialiser</a>
+    </form>
+  </div>
+</div>
+
+{% if balance and balance.lignes %}
+
+<!-- Totaux synthèse -->
+<div class="g2" style="margin-bottom:14px">
+  <div class="card">
+    <div class="card-body" style="padding:14px 20px">
+      <div style="font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;margin-bottom:10px">Soldes débiteurs (créances)</div>
+      <div style="font-size:22px;font-weight:800;color:var(--success)">{{ balance.solde_debiteur|floatformat:0 }} <span style="font-size:13px;font-weight:400">FCFA</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body" style="padding:14px 20px">
+      <div style="font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;margin-bottom:10px">Soldes créditeurs (dettes)</div>
+      <div style="font-size:22px;font-weight:800;color:var(--danger)">{{ balance.solde_crediteur|floatformat:0 }} <span style="font-size:13px;font-weight:400">FCFA</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title"><i class="fa-solid fa-balance-scale"></i> Balance Tiers</div>
+    <span class="badge {% if balance.equilibre %}b-success{% else %}b-danger{% endif %}">
+      {% if balance.equilibre %}Équilibrée{% else %}Déséquilibrée{% endif %}
+    </span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Nom</th>
+          <th style="width:100px">Type</th>
+          <th class="text-right">Total Débit</th>
+          <th class="text-right">Total Crédit</th>
+          <th class="text-right">Solde Débiteur</th>
+          <th class="text-right">Solde Créditeur</th>
+          <th style="width:80px"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in balance.lignes %}
+        <tr>
+          <td class="ref">{{ l.code }}</td>
+          <td class="fw">{{ l.nom }}</td>
+          <td>
+            <span class="badge {% if l.type == 'client' %}b-primary{% elif l.type == 'fournisseur' %}b-warning{% elif l.type == 'employe' %}b-info{% else %}b-muted{% endif %}" style="font-size:10px">
+              {{ l.type }}
+            </span>
+          </td>
+          <td class="text-right" style="font-size:12px">{{ l.total_debit|floatformat:0 }}</td>
+          <td class="text-right" style="font-size:12px">{{ l.total_credit|floatformat:0 }}</td>
+          <td class="text-right fw6" style="color:var(--success)">{% if l.solde_debit %}{{ l.solde_debit|floatformat:0 }}{% endif %}</td>
+          <td class="text-right fw6" style="color:var(--danger)">{% if l.solde_credit %}{{ l.solde_credit|floatformat:0 }}{% endif %}</td>
+          <td>
+            <a href="{% url 'web:grand-livre-tiers' %}?tiers={{ l.code }}" class="ib" title="Grand Livre ce tiers"><i class="fa-solid fa-book-open" style="font-size:12px"></i></a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr style="background:#f0f2f5;font-weight:700">
+          <td colspan="3">TOTAUX</td>
+          <td class="text-right">{{ balance.total_debit|floatformat:0 }}</td>
+          <td class="text-right">{{ balance.total_credit|floatformat:0 }}</td>
+          <td class="text-right c-success">{{ balance.solde_debiteur|floatformat:0 }}</td>
+          <td class="text-right c-danger">{{ balance.solde_crediteur|floatformat:0 }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+
+{% else %}
+<div class="card">
+  <div class="empty" style="padding:40px;text-align:center">
+    <i class="fa-solid fa-users" style="font-size:36px;opacity:.3;margin-bottom:12px;display:block"></i>
+    <div style="font-weight:600;margin-bottom:6px">Aucun mouvement tiers</div>
+    <div class="c-muted" style="font-size:13px">Des écritures comptables validées avec tiers sont nécessaires.</div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

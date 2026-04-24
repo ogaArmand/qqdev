@@ -1,0 +1,186 @@
+{% extends "web/base.html" %}
+{% block title %}Tableau de bord — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div>
+    <div class="ph-title">Tableau de bord</div>
+    <div class="ph-sub">Vue d'ensemble opérationnelle — QUANTIS CI TELECOM</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:client-create' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-user-plus"></i> Nouveau client</a>
+    <a href="{% url 'web:incident-create' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-triangle-exclamation"></i> Incident</a>
+    <a href="{% url 'web:mission-create' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Ordre de mission</a>
+  </div>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-grid">
+  <div class="kpi" style="--kpi-c:#0f9b6e;--kpi-bg:#e8f7f2">
+    <div class="kpi-top">
+      <div class="kpi-label">Clients actifs</div>
+      <div class="kpi-icon"><i class="fa-solid fa-users"></i></div>
+    </div>
+    <div class="kpi-value">{{ total_clients }}</div>
+    <div class="kpi-sub up"><i class="fa-solid fa-arrow-up"></i> {{ nouveaux_clients }} ce mois</div>
+  </div>
+  <div class="kpi" style="--kpi-c:#2563eb;--kpi-bg:#eff4ff">
+    <div class="kpi-top">
+      <div class="kpi-label">CA encaissé (mois)</div>
+      <div class="kpi-icon"><i class="fa-solid fa-coins"></i></div>
+    </div>
+    <div class="kpi-value" style="font-size:19px">{{ ca_mois|floatformat:0 }}</div>
+    <div class="kpi-sub">FCFA TTC</div>
+  </div>
+  <div class="kpi" style="--kpi-c:#dc2626;--kpi-bg:#fde8e8">
+    <div class="kpi-top">
+      <div class="kpi-label">Incidents ouverts</div>
+      <div class="kpi-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+    </div>
+    <div class="kpi-value">{{ incidents_ouverts }}</div>
+    <div class="kpi-sub {% if incidents_critiques > 0 %}down{% endif %}"><i class="fa-solid fa-fire"></i> {{ incidents_critiques }} critiques</div>
+  </div>
+  <div class="kpi" style="--kpi-c:#d97706;--kpi-bg:#fef3e2">
+    <div class="kpi-top">
+      <div class="kpi-label">Missions aujourd'hui</div>
+      <div class="kpi-icon"><i class="fa-solid fa-clipboard-list"></i></div>
+    </div>
+    <div class="kpi-value">{{ missions_aujourd_hui }}</div>
+    <div class="kpi-sub">
+      {% if stock_alertes > 0 %}<span class="c-danger"><i class="fa-solid fa-box"></i> {{ stock_alertes }} alertes stock</span>
+      {% else %}<span class="c-success"><i class="fa-solid fa-check"></i> Stock OK</span>{% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Alertes factures en retard -->
+{% if factures_retard > 0 %}
+<div class="alert alert-warning" style="margin-bottom:16px">
+  <i class="fa-solid fa-clock"></i>
+  <div><strong>{{ factures_retard }} facture{{ factures_retard|pluralize }} en retard</strong> — Relances à envoyer
+  <a href="{% url 'web:facture-list' %}?statut=en_retard" style="margin-left:10px;font-weight:700;color:var(--warning)">Voir →</a></div>
+</div>
+{% endif %}
+
+<div class="g31">
+  <!-- Derniers incidents -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><i class="fa-solid fa-triangle-exclamation"></i> Incidents en cours</div>
+      <a href="{% url 'web:incident-list' %}" class="btn btn-ghost btn-xs">Tout voir</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Réf.</th><th>Client</th><th>Type</th><th>Priorité</th><th>Statut</th></tr></thead>
+        <tbody>
+        {% for inc in incidents_recents %}
+        <tr>
+          <td class="ref"><a href="{% url 'web:incident-detail' pk=inc.pk %}">{{ inc.reference }}</a></td>
+          <td class="fw">{{ inc.client.raison_sociale|truncatechars:22 }}</td>
+          <td>{{ inc.get_type_incident_display }}</td>
+          <td>
+            {% if inc.priorite == 'critique' %}<span class="badge b-danger">Critique</span>
+            {% elif inc.priorite == 'elevee' %}<span class="badge b-warning">Élevée</span>
+            {% else %}<span class="badge b-info">{{ inc.get_priorite_display }}</span>{% endif %}
+          </td>
+          <td>
+            {% if inc.statut == 'nouveau' %}<span class="badge b-bordeaux">Nouveau</span>
+            {% elif inc.statut == 'en_cours' %}<span class="badge b-info">En cours</span>
+            {% else %}<span class="badge b-gray">{{ inc.get_statut_display }}</span>{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-center c-muted" style="padding:24px">
+          <i class="fa-solid fa-check-circle c-success" style="font-size:20px"></i><br>Aucun incident ouvert
+        </td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Missions récentes + alertes -->
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i class="fa-solid fa-clipboard-list"></i> Missions récentes</div>
+        <a href="{% url 'web:mission-list' %}" class="btn btn-ghost btn-xs">Tout voir</a>
+      </div>
+      <div class="card-body">
+        {% for m in missions_recentes %}
+        <div class="stat-row">
+          <div class="sl">
+            <a href="{% url 'web:mission-detail' pk=m.pk %}" style="font-weight:600;color:var(--bordeaux);font-size:12px">{{ m.reference }}</a>
+            <div style="font-size:12px;color:var(--text-muted)">{{ m.client.raison_sociale|truncatechars:20 }}</div>
+          </div>
+          <div>
+            {% if m.priorite == 'critique' %}<span class="badge b-danger">Critique</span>
+            {% elif m.priorite == 'urgent' %}<span class="badge b-warning">Urgent</span>
+            {% else %}<span class="badge b-gray">{{ m.get_priorite_display }}</span>{% endif %}
+          </div>
+        </div>
+        {% empty %}
+        <div class="empty" style="padding:20px"><i class="fa-solid fa-check"></i><br>Aucune mission récente</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i class="fa-solid fa-file-invoice-dollar"></i> Factures en retard</div>
+        <a href="{% url 'web:factures-generer' %}" class="btn btn-primary btn-xs"><i class="fa-solid fa-bolt"></i> Générer</a>
+      </div>
+      <div class="card-body">
+        {% for f in factures_retard_liste %}
+        <div class="stat-row">
+          <div class="sl">
+            <a href="{% url 'web:facture-detail' pk=f.pk %}" style="font-weight:600;color:var(--bordeaux);font-size:12px">{{ f.reference }}</a>
+            <div style="font-size:12px;color:var(--text-muted)">{{ f.contrat.client.raison_sociale|truncatechars:18 }}</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-weight:700;font-size:12px">{{ f.montant_ttc|floatformat:0 }}<span style="font-size:10px;color:var(--text-muted)"> FCFA</span></div>
+            <div style="font-size:11px;color:var(--danger)">{{ f.jours_retard }}j retard</div>
+          </div>
+        </div>
+        {% empty %}
+        <div class="empty" style="padding:20px"><i class="fa-solid fa-check-circle c-success"></i><br>Aucun retard</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Derniers clients -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-title"><i class="fa-solid fa-users"></i> Derniers clients enregistrés</div>
+    <a href="{% url 'web:client-list' %}" class="btn btn-ghost btn-xs">Voir tous</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Référence</th><th>Raison sociale</th><th>Téléphone</th><th>Ville</th><th>Statut</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for c in derniers_clients %}
+      <tr>
+        <td class="ref"><a href="{% url 'web:client-detail' pk=c.pk %}">{{ c.reference }}</a></td>
+        <td class="fw">{{ c.raison_sociale }}</td>
+        <td>{{ c.tel_principal }}</td>
+        <td>{{ c.siege_ville }}</td>
+        <td>
+          {% if c.statut == 'actif' %}<span class="badge b-success">Actif</span>
+          {% elif c.statut == 'prospect' %}<span class="badge b-info">Prospect</span>
+          {% elif c.statut == 'suspendu' %}<span class="badge b-warning">Suspendu</span>
+          {% else %}<span class="badge b-gray">{{ c.get_statut_display }}</span>{% endif %}
+        </td>
+        <td>
+          <a href="{% url 'web:client-detail' pk=c.pk %}" class="ib" title="Voir"><i class="fa-solid fa-eye"></i></a>
+          <a href="{% url 'web:client-update' pk=c.pk %}" class="ib edit" title="Modifier"><i class="fa-solid fa-pen"></i></a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="text-center c-muted" style="padding:24px">Aucun client enregistré</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

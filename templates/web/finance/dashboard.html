@@ -1,0 +1,103 @@
+{% extends "web/base.html" %}
+{% block title %}Finance — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div><div class="ph-title">Finance & Comptabilité</div>
+  <div class="ph-sub">Tableau de bord financier — OHADA</div></div>
+  <div style="display:flex;gap:8px">
+    <form method="get" style="display:flex;gap:8px;align-items:center">
+      <select name="exercice" style="width:160px" onchange="this.form.submit()">
+        <option value="">Exercice…</option>
+        {% for ex in exercices %}<option value="{{ ex.pk }}" {% if exercice_sel.pk == ex.pk %}selected{% endif %}>{{ ex.nom }}</option>{% endfor %}
+      </select>
+      <select name="periode" style="width:180px" onchange="this.form.submit()">
+        <option value="">Période…</option>
+        {% for p in periodes %}<option value="{{ p.pk }}" {% if periode_sel.pk == p.pk %}selected{% endif %}>{{ p.nom }}</option>{% endfor %}
+      </select>
+    </form>
+    <form method="post" action="{% url 'web:factures-generer' %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm" onclick="return confirm('Générer les factures du jour ?')"><i class="fa-solid fa-bolt"></i> Générer factures</button></form>
+  </div>
+</div>
+
+{% if dashboard %}
+<div class="kpi-grid">
+  <div class="kpi" style="--kpi-c:#0f9b6e;--kpi-bg:#e8f7f2">
+    <div class="kpi-top"><div class="kpi-label">Chiffre d'affaires</div><div class="kpi-icon"><i class="fa-solid fa-chart-line"></i></div></div>
+    <div class="kpi-value" style="font-size:18px">{{ dashboard.ca|floatformat:0 }}</div>
+    <div class="kpi-sub">FCFA HT</div>
+  </div>
+  <div class="kpi" style="--kpi-c:#dc2626;--kpi-bg:#fde8e8">
+    <div class="kpi-top"><div class="kpi-label">Charges totales</div><div class="kpi-icon"><i class="fa-solid fa-receipt"></i></div></div>
+    <div class="kpi-value" style="font-size:18px">{{ dashboard.charges|floatformat:0 }}</div>
+    <div class="kpi-sub">FCFA</div>
+  </div>
+  <div class="kpi" style="--kpi-c:{% if dashboard.resultat_net >= 0 %}#0f9b6e{% else %}#dc2626{% endif %};--kpi-bg:{% if dashboard.resultat_net >= 0 %}#e8f7f2{% else %}#fde8e8{% endif %}">
+    <div class="kpi-top"><div class="kpi-label">Résultat net</div><div class="kpi-icon"><i class="fa-solid fa-scale-balanced"></i></div></div>
+    <div class="kpi-value" style="font-size:18px;color:{% if dashboard.resultat_net >= 0 %}var(--success){% else %}var(--danger){% endif %}">{{ dashboard.resultat_net|floatformat:0 }}</div>
+    <div class="kpi-sub">FCFA</div>
+  </div>
+  <div class="kpi" style="--kpi-c:#2563eb;--kpi-bg:#eff4ff">
+    <div class="kpi-top"><div class="kpi-label">Trésorerie</div><div class="kpi-icon"><i class="fa-solid fa-piggy-bank"></i></div></div>
+    <div class="kpi-value" style="font-size:18px">{{ dashboard.tresorerie|floatformat:0 }}</div>
+    <div class="kpi-sub">FCFA</div>
+  </div>
+</div>
+
+<div class="g2">
+  <!-- KPIs Télécom -->
+  <div class="card">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-satellite-dish"></i> KPIs Abonnements</div></div>
+    <div class="card-body">
+      <div class="stat-row"><span class="sl">Total facturé</span><span class="sv fw7">{{ dashboard.total_facture|floatformat:0 }} FCFA</span></div>
+      <div class="stat-row"><span class="sl">Total encaissé</span><span class="sv fw7 c-success">{{ dashboard.total_encaisse|floatformat:0 }} FCFA</span></div>
+      <div class="stat-row"><span class="sl">Taux de recouvrement</span><span class="sv fw7">{{ dashboard.taux_recouvrement }}%</span></div>
+      <div style="margin-top:8px">
+        <div class="pbar"><div class="fill" style="width:{{ dashboard.taux_recouvrement }}%;--fill:{% if dashboard.taux_recouvrement > 80 %}var(--success){% elif dashboard.taux_recouvrement > 60 %}var(--warning){% else %}var(--danger){% endif %}"></div></div>
+      </div>
+      <div class="stat-row" style="margin-top:10px"><span class="sl">Factures en retard</span>
+        <span class="sv fw7 {% if dashboard.nb_retard > 0 %}c-danger{% endif %}">{{ dashboard.nb_retard }}</span>
+      </div>
+      <div class="stat-row"><span class="sl">Créances clients</span><span class="sv fw7">{{ dashboard.creances|floatformat:0 }} FCFA</span></div>
+      <div class="stat-row"><span class="sl">Dettes fournisseurs</span><span class="sv fw7">{{ dashboard.dettes|floatformat:0 }} FCFA</span></div>
+    </div>
+  </div>
+
+  <!-- Factures en retard -->
+  <div class="card">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-clock"></i> Relances — En retard</div>
+      <a href="{% url 'web:facture-list' %}?statut=en_retard" class="btn btn-ghost btn-xs">Voir tout</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Réf.</th><th>Client</th><th>Montant</th><th>Retard</th></tr></thead>
+        <tbody>
+        {% for f in retard %}
+        <tr>
+          <td class="ref"><a href="{% url 'web:facture-detail' pk=f.pk %}">{{ f.reference }}</a></td>
+          <td class="fw">{{ f.contrat.client.raison_sociale|truncatechars:18 }}</td>
+          <td>{{ f.montant_ttc|floatformat:0 }}</td>
+          <td><span class="badge b-danger">{{ f.jours_retard }}j</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="empty" style="padding:20px"><i class="fa-solid fa-check-circle c-success"></i><br>Aucun retard</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Liens rapides états financiers -->
+<div class="g3">
+  {% for url_name, icon, title, sub in states %}
+  <a href="{% url url_name %}" class="card" style="text-decoration:none;transition:var(--ease)" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+    <div class="card-body" style="text-align:center;padding:22px">
+      <i class="{{ icon }}" style="font-size:26px;color:var(--bordeaux);margin-bottom:10px;display:block"></i>
+      <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;margin-bottom:3px">{{ title }}</div>
+      <div style="font-size:12px;color:var(--text-muted)">{{ sub }}</div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

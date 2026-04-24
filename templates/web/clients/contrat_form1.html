@@ -1,0 +1,42 @@
+{% extends "web/base.html" %}
+{% block title %}Nouveau contrat — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph"><div><div class="ph-title">Nouveau contrat</div><div class="ph-sub">{{ client.raison_sociale }}</div></div>
+  <a href="{% url 'web:client-detail' pk=client.pk %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a></div>
+<div class="card" style="max-width:650px">
+  <form method="post">{% csrf_token %}
+  <div class="card-body">
+    <div class="form-row">
+      <div class="form-group"><label>Offre commerciale</label>
+        <select name="offre_nom" onchange="fillMontant(this)">
+          <option value="">— Sélectionner —</option>
+          {% for o in offres %}<option value="{{ o.nom }}" data-ht="{{ o.montant_ht }}">{{ o.code }} — {{ o.nom }}</option>{% endfor %}
+          <option value="CUSTOM">Personnalisée</option>
+        </select></div>
+      <div class="form-group"><label>Montant HT mensuel <span class="req">*</span></label>
+        <input type="number" name="montant_ht" id="mHt" step="1" required></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Date de début <span class="req">*</span></label><input type="date" name="date_debut" required></div>
+      <div class="form-group"><label>Durée (mois)</label><input type="number" name="duree_mois" value="12" min="1"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Fréquence</label>
+        <select name="frequence_facturation">{% for f,l in freq_choices %}<option value="{{ f }}">{{ l }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label>Mode paiement</label>
+        <select name="mode_paiement">
+          <option value="virement">Virement</option><option value="cheque">Chèque</option>
+          <option value="mobile_money">Mobile Money</option><option value="wave">Wave</option>
+        </select></div>
+    </div>
+    <div class="form-group"><label>Délai paiement (jours)</label><input type="number" name="delai_paiement_jours" value="30" min="1"></div>
+  </div>
+  <div class="card-footer">
+    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Créer le contrat</button>
+  </div>
+  </form>
+</div>
+{% block extra_js %}<script>
+function fillMontant(sel){const ht=sel.options[sel.selectedIndex]?.dataset?.ht;if(ht)document.getElementById('mHt').value=ht;}
+</script>{% endblock %}
+{% endblock %}

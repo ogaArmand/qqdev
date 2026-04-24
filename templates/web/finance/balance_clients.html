@@ -1,0 +1,128 @@
+{% extends "web/base.html" %}
+{% block title %}Balance Clients — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+
+<div class="ph">
+  <div>
+    <div class="ph-title">Balance Auxiliaire Clients</div>
+    <div class="ph-sub">Créances et recouvrement par client</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:age-creances' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-clock"></i> Âge des créances</a>
+    <a href="{% url 'web:balance-tiers' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-balance-scale"></i> Balance Tiers</a>
+  </div>
+</div>
+
+<!-- Filtres date -->
+<div class="card" style="margin-bottom:14px">
+  <div class="card-body" style="padding:14px">
+    <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+      <div class="form-group" style="margin:0">
+        <label style="font-size:11px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">Du</label>
+        <input type="date" name="date_debut" value="{{ request.GET.date_debut }}" style="width:150px">
+      </div>
+      <div class="form-group" style="margin:0">
+        <label style="font-size:11px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">Au</label>
+        <input type="date" name="date_fin" value="{{ request.GET.date_fin }}" style="width:150px">
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-filter"></i> Filtrer</button>
+      <a href="{% url 'web:balance-clients' %}" class="btn btn-ghost btn-sm">Tout afficher</a>
+    </form>
+  </div>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-grid" style="margin-bottom:14px">
+  <div class="kpi" style="--kpi-c:#0f9b6e;--kpi-bg:#e8f7f2">
+    <div class="kpi-top"><div class="kpi-label">Total facturé</div><div class="kpi-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div></div>
+    <div class="kpi-value">{{ balance.total_facture|floatformat:0 }}</div>
+    <div class="kpi-sub">FCFA TTC</div>
+  </div>
+  <div class="kpi" style="--kpi-c:#2563eb;--kpi-bg:#eff4ff">
+    <div class="kpi-top"><div class="kpi-label">Total encaissé</div><div class="kpi-icon"><i class="fa-solid fa-check-circle"></i></div></div>
+    <div class="kpi-value">{{ balance.total_encaisse|floatformat:0 }}</div>
+    <div class="kpi-sub">FCFA TTC</div>
+  </div>
+  <div class="kpi" style="--kpi-c:{% if balance.total_solde > 0 %}#dc2626{% else %}#0f9b6e{% endif %};--kpi-bg:{% if balance.total_solde > 0 %}#fde8e8{% else %}#e8f7f2{% endif %}">
+    <div class="kpi-top"><div class="kpi-label">Reste à encaisser</div><div class="kpi-icon"><i class="fa-solid fa-hourglass-half"></i></div></div>
+    <div class="kpi-value">{{ balance.total_solde|floatformat:0 }}</div>
+    <div class="kpi-sub">FCFA TTC</div>
+  </div>
+  <div class="kpi" style="--kpi-c:{% if balance.taux_recouvrement >= 80 %}#0f9b6e{% elif balance.taux_recouvrement >= 60 %}#f59e0b{% else %}#dc2626{% endif %};--kpi-bg:#f5f5fa">
+    <div class="kpi-top"><div class="kpi-label">Taux de recouvrement</div><div class="kpi-icon"><i class="fa-solid fa-percent"></i></div></div>
+    <div class="kpi-value">{{ balance.taux_recouvrement }}%</div>
+    <div class="kpi-sub">Objectif : 95%</div>
+  </div>
+</div>
+
+<!-- Barre recouvrement -->
+<div class="card" style="margin-bottom:14px">
+  <div class="card-body" style="padding:12px 20px">
+    <div class="pbar" style="height:10px;border-radius:5px">
+      <div class="fill" style="width:{{ balance.taux_recouvrement }}%;--fill:{% if balance.taux_recouvrement >= 80 %}var(--success){% elif balance.taux_recouvrement >= 60 %}var(--warning){% else %}var(--danger){% endif %};border-radius:5px"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:4px">
+      <span>0%</span>
+      <span style="color:{% if balance.taux_recouvrement >= 80 %}var(--success){% elif balance.taux_recouvrement >= 60 %}var(--warning){% else %}var(--danger){% endif %};font-weight:600">{{ balance.taux_recouvrement }}% encaissé</span>
+      <span>100%</span>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title"><i class="fa-solid fa-users-gear"></i> Détail par client</div>
+    <span style="font-size:12px;color:var(--text-muted)">{{ balance.lignes|length }} client(s)</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Réf.</th>
+          <th>Client</th>
+          <th class="text-right">Factures</th>
+          <th class="text-right">Total facturé</th>
+          <th class="text-right">Encaissé</th>
+          <th class="text-right">Solde dû</th>
+          <th class="text-right">En retard</th>
+          <th style="width:80px"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in balance.lignes %}
+        <tr>
+          <td class="ref">{{ l.reference }}</td>
+          <td class="fw">{{ l.nom|truncatechars:25 }}</td>
+          <td class="text-right" style="font-size:12px;color:var(--text-muted)">{{ l.nb_factures }}</td>
+          <td class="text-right">{{ l.total_facture|floatformat:0 }}</td>
+          <td class="text-right c-success fw6">{{ l.total_encaisse|floatformat:0 }}</td>
+          <td class="text-right fw6" style="color:{% if l.solde > 0 %}var(--danger){% else %}var(--success){% endif %}">{{ l.solde|floatformat:0 }}</td>
+          <td class="text-right" style="color:var(--danger)">{% if l.retard %}{{ l.retard|floatformat:0 }}{% else %}—{% endif %}</td>
+          <td>
+            {% if l.client %}
+            <a href="{% url 'web:client-detail' pk=l.client.pk %}" class="ib" title="Fiche client"><i class="fa-solid fa-user" style="font-size:12px"></i></a>
+            <a href="{% url 'web:facture-list' %}?client={{ l.client.pk }}" class="ib" title="Factures"><i class="fa-solid fa-file-invoice" style="font-size:12px"></i></a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="empty" style="padding:30px;text-align:center">
+          <i class="fa-solid fa-users" style="opacity:.3"></i><br>Aucune donnée client
+        </td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr style="background:#f0f2f5;font-weight:700">
+          <td colspan="3">TOTAUX ({{ balance.lignes|length }} clients)</td>
+          <td class="text-right">{{ balance.total_facture|floatformat:0 }}</td>
+          <td class="text-right c-success">{{ balance.total_encaisse|floatformat:0 }}</td>
+          <td class="text-right" style="color:var(--danger)">{{ balance.total_solde|floatformat:0 }}</td>
+          <td class="text-right" style="color:var(--danger)">{{ balance.total_retard|floatformat:0 }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

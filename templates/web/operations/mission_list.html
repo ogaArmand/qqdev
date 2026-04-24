@@ -1,0 +1,57 @@
+{% extends "web/base.html" %}
+{% block title %}Missions — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div><div class="ph-title">Ordres de Mission</div><div class="ph-sub">Planification interventions terrain</div></div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:install-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-satellite"></i> Installations</a>
+    <a href="{% url 'web:mission-create' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Nouveau OM</a>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header">
+    <form method="get" style="display:flex;gap:8px;flex:1;flex-wrap:wrap;align-items:center">
+      <input type="text" name="q" value="{{ q }}" placeholder="Référence ou client…" style="width:200px">
+      <select name="statut" style="width:150px">
+        <option value="">Tous statuts</option>
+        {% for s,l in statut_choices %}<option value="{{ s }}" {% if statut_filter == s %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+      <select name="priorite" style="width:130px">
+        <option value="">Toutes priorités</option>
+        {% for p,l in priorite_choices %}<option value="{{ p }}" {% if priorite_filter == p %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-secondary btn-sm"><i class="fa-solid fa-filter"></i> Filtrer</button>
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Réf.</th><th>Type</th><th>Client</th><th>Technicien</th><th>Date prévue</th><th>Priorité</th><th>Statut</th><th></th></tr></thead>
+      <tbody>
+      {% for m in missions %}
+      <tr>
+        <td class="ref"><a href="{% url 'web:mission-detail' pk=m.pk %}">{{ m.reference }}</a></td>
+        <td>{{ m.get_type_mission_display }}</td>
+        <td class="fw">{{ m.client.raison_sociale|truncatechars:22 }}</td>
+        <td>{{ m.technicien.full_name|default:"—" }}</td>
+        <td>{{ m.date_prevue|date:"d/m/Y" }} {% if m.heure_prevue %}{{ m.heure_prevue|time:"H:i" }}{% endif %}</td>
+        <td>{% if m.priorite == 'critique' %}<span class="badge b-danger">Critique</span>
+            {% elif m.priorite == 'urgent' %}<span class="badge b-warning">Urgent</span>
+            {% elif m.priorite == 'normal' %}<span class="badge b-info">Normal</span>
+            {% else %}<span class="badge b-gray">Planifié</span>{% endif %}</td>
+        <td>{% if m.statut == 'termine' %}<span class="badge b-success">Terminé</span>
+            {% elif m.statut == 'en_cours' %}<span class="badge b-info">En cours</span>
+            {% elif m.statut == 'assigne' %}<span class="badge b-bordeaux">Assigné</span>
+            {% else %}<span class="badge b-gray">{{ m.get_statut_display }}</span>{% endif %}</td>
+        <td>
+          <a href="{% url 'web:mission-detail' pk=m.pk %}" class="ib" title="Voir"><i class="fa-solid fa-eye"></i></a>
+          <a href="{% url 'web:mission-print' pk=m.pk %}" class="ib" title="PDF" target="_blank"><i class="fa-solid fa-print"></i></a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" class="empty"><i class="fa-solid fa-clipboard-list"></i><br>Aucune mission</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

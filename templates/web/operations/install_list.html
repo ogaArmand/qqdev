@@ -1,0 +1,39 @@
+{% extends "web/base.html" %}
+{% block title %}Installations — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph"><div><div class="ph-title">Installations</div></div>
+  <a href="{% url 'web:install-create' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Nouvelle installation</a></div>
+<div class="card">
+  <div class="card-header">
+    <form method="get" style="display:flex;gap:8px;flex:1">
+      <input type="text" name="q" value="{{ q }}" placeholder="Référence ou client…" style="width:200px">
+      <select name="statut" style="width:150px">
+        <option value="">Tous statuts</option>
+        {% for s,l in statut_choices %}<option value="{{ s }}" {% if statut_filter == s %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-secondary btn-sm"><i class="fa-solid fa-filter"></i></button>
+    </form>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Réf.</th><th>Client</th><th>Offre</th><th>Technicien</th><th>Date prévue</th><th>Statut</th><th></th></tr></thead>
+    <tbody>
+    {% for inst in installations %}
+    <tr>
+      <td class="ref"><a href="{% url 'web:install-detail' pk=inst.pk %}">{{ inst.reference }}</a></td>
+      <td class="fw">{{ inst.client.raison_sociale|truncatechars:22 }}</td>
+      <td>{{ inst.offre_nom|truncatechars:18 }}</td>
+      <td>{{ inst.technicien.full_name|default:"—" }}</td>
+      <td>{{ inst.date_prevue|date:"d/m/Y" }}</td>
+      <td>{% if inst.statut == 'terminee' %}<span class="badge b-success">Terminée</span>
+          {% elif inst.statut == 'en_cours' %}<span class="badge b-info">En cours</span>
+          {% elif inst.statut == 'planifiee' %}<span class="badge b-bordeaux">Planifiée</span>
+          {% else %}<span class="badge b-gray">{{ inst.get_statut_display }}</span>{% endif %}</td>
+      <td><a href="{% url 'web:install-detail' pk=inst.pk %}" class="ib"><i class="fa-solid fa-eye"></i></a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7" class="empty"><i class="fa-solid fa-satellite"></i><br>Aucune installation</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

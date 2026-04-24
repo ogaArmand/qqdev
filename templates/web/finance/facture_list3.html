@@ -1,0 +1,61 @@
+{% extends "web/base.html" %}
+{% block title %}Factures — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div><div class="ph-title">Facturation</div><div class="ph-sub">Factures d'abonnements</div></div>
+  <div style="display:flex;gap:8px">
+    <form method="post" action="{% url 'web:factures-generer' %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-secondary btn-sm" onclick="return confirm('Générer les factures du jour ?')"><i class="fa-solid fa-bolt"></i> Générer</button></form>
+    <a href="{% url 'web:facture-create' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Nouvelle</a>
+  </div>
+</div>
+
+<!-- Compteurs statuts -->
+<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+  {% for s,l in statut_choices %}
+  <a href="?statut={{ s }}" class="btn btn-xs {% if statut_filter == s %}btn-primary{% else %}btn-secondary{% endif %}">{{ l }} — {{ counts }}</a>
+  {% endfor %}
+  <a href="{% url 'web:facture-list' %}" class="btn btn-xs btn-ghost">Tout</a>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <form method="get" style="display:flex;gap:8px;flex:1;flex-wrap:wrap">
+      <input type="text" name="q" value="{{ q }}" placeholder="Référence ou client…" style="width:200px">
+      <select name="statut" style="width:160px">
+        <option value="">Tous statuts</option>
+        {% for s,l in statut_choices %}<option value="{{ s }}" {% if statut_filter == s %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-secondary btn-sm"><i class="fa-solid fa-filter"></i> Filtrer</button>
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Réf.</th><th>Client</th><th>Période</th><th>Offre</th><th>Montant HT</th><th>TVA</th><th>TTC</th><th>Statut</th><th>Échéance</th><th></th></tr></thead>
+      <tbody>
+      {% for fac in factures %}
+      <tr>
+        <td class="ref"><a href="{% url 'web:facture-detail' pk=fac.pk %}">{{ fac.reference }}</a></td>
+        <td class="fw">{{ fac.contrat.client.raison_sociale|truncatechars:20 }}</td>
+        <td>{{ fac.libelle_periode }}</td>
+        <td>{{ fac.offre_nom|truncatechars:18 }}</td>
+        <td>{{ fac.montant_ht|floatformat:0 }}</td>
+        <td>{{ fac.montant_tva|floatformat:0 }}</td>
+        <td class="fw6">{{ fac.montant_ttc|floatformat:0 }}</td>
+        <td>{% if fac.statut == 'payee' %}<span class="badge b-success">Payée</span>
+            {% elif fac.statut == 'en_retard' %}<span class="badge b-danger">Retard {{ fac.jours_retard }}j</span>
+            {% elif fac.statut == 'emise' %}<span class="badge b-info">Émise</span>
+            {% else %}<span class="badge b-gray">{{ fac.get_statut_display }}</span>{% endif %}</td>
+        <td style="font-size:12px">{{ fac.date_echeance|date:"d/m/Y" }}</td>
+        <td>
+          <a href="{% url 'web:facture-detail' pk=fac.pk %}" class="ib" title="Voir"><i class="fa-solid fa-eye"></i></a>
+          <a href="{% url 'web:facture-print' pk=fac.pk %}" class="ib" title="PDF" target="_blank"><i class="fa-solid fa-file-pdf"></i></a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="10" class="empty"><i class="fa-solid fa-file-invoice"></i><br>Aucune facture</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

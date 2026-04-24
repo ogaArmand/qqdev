@@ -1,0 +1,45 @@
+{% extends "web/base.html" %}
+{% block title %}{{ installation.reference }} — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div><div class="ph-title">{{ installation.reference }}</div>
+  <div class="ph-sub">{{ installation.client.raison_sociale }}</div></div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:install-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a>
+  </div>
+</div>
+<div class="g2">
+  <div class="card">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-satellite"></i> Détails</div>
+      {% if installation.statut == 'terminee' %}<span class="badge b-success">Terminée</span>
+      {% elif installation.statut == 'en_cours' %}<span class="badge b-info">En cours</span>
+      {% elif installation.statut == 'planifiee' %}<span class="badge b-bordeaux">Planifiée</span>
+      {% else %}<span class="badge b-gray">{{ installation.get_statut_display }}</span>{% endif %}
+    </div>
+    <div class="card-body">
+      <div class="stat-row"><span class="sl">Référence</span><span class="sv fw7">{{ installation.reference }}</span></div>
+      <div class="stat-row"><span class="sl">Client</span><span class="sv fw6"><a href="{% url 'web:client-detail' pk=installation.client.pk %}">{{ installation.client.raison_sociale }}</a></span></div>
+      <div class="stat-row"><span class="sl">Offre</span><span class="sv">{{ installation.offre_nom }}</span></div>
+      <div class="stat-row"><span class="sl">Technicien</span><span class="sv">{{ installation.technicien.full_name|default:"Non assigné" }}</span></div>
+      <div class="stat-row"><span class="sl">Date prévue</span><span class="sv fw6">{{ installation.date_prevue|date:"d/m/Y" }}</span></div>
+      <div class="stat-row"><span class="sl">Date réalisée</span><span class="sv">{{ installation.date_realisee|date:"d/m/Y"|default:"—" }}</span></div>
+      <div class="stat-row"><span class="sl">Site</span><span class="sv">{{ installation.adresse_site|default:"—" }}</span></div>
+    </div>
+    <div class="card-header" style="border-top:1px solid var(--border)"><div class="card-title"><i class="fa-solid fa-gear"></i> Mise à jour</div></div>
+    <div class="card-body">
+      <form method="post" action="{% url 'web:install-update' pk=installation.pk %}">{% csrf_token %}
+        <div class="form-group"><label>Statut</label>
+          <select name="statut">{% for s,l in installation.STATUT_CHOICES %}<option value="{{ s }}" {% if installation.statut == s %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+        </div>
+        <div class="form-group"><label>Date réalisée</label><input type="date" name="date_realisee" value="{{ installation.date_realisee|date:'Y-m-d'|default:'' }}"></div>
+        <div class="form-group"><label>Notes technicien</label><textarea name="notes_tech">{{ installation.notes_tech }}</textarea></div>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-check"></i> Sauvegarder</button>
+      </form>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-file-lines"></i> Notes terrain</div></div>
+    <div class="card-body"><p style="font-size:13px;line-height:1.6">{{ installation.notes_tech|default:"Aucune note."|linebreaks }}</p></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% comment %}
+PATCH GPS — Remplacer la section "GPS siège" dans form.html étape 2
+Utiliser siege_gps_lat / siege_gps_lng comme champs cachés remplis par la carte
+{% endcomment %}
+
+{# ── GPS SIÈGE ────────────────────────────────────────────── #}
+<div class="form-group">
+  <label><i class="fa-solid fa-location-dot" style="color:var(--bordeaux)"></i> GPS siège (sur carte)</label>
+  <div class="gps-info-bar" id="siege-gps-bar">
+    {% if client.siege_gps_lat %}
+      <span class="gps-val"><i class="fa-solid fa-check-circle" style="color:var(--success)"></i>
+        {{ client.siege_gps_lat }}, {{ client.siege_gps_lng }}</span>
+    {% else %}
+      <span class="gps-val c-muted"><i class="fa-solid fa-circle-info"></i> Cliquez sur la carte pour placer le point</span>
+    {% endif %}
+    <button type="button" class="btn btn-secondary btn-xs" onclick="captureCurrentPosition('siege')">
+      <i class="fa-solid fa-location-crosshairs"></i> Ma position
+    </button>
+  </div>
+  {# Champs cachés envoyés au serveur #}
+  <input type="hidden" name="siege_gps_lat" id="siege_gps_lat" value="{{ client.siege_gps_lat|default:'' }}">
+  <input type="hidden" name="siege_gps_lng" id="siege_gps_lng" value="{{ client.siege_gps_lng|default:'' }}">
+  <input type="hidden" name="siege_gps" id="siege_gps" value="{{ client.siege_gps|default:'' }}">
+  <div id="siege-map" class="map-box"></div>
+  <small class="field-hint">Cliquez ou glissez le marqueur pour positionner le siège sur la carte.</small>
+</div>
+
+{# ── GPS SITE D'INSTALLATION ──────────────────────────────── #}
+<div class="form-group">
+  <label><i class="fa-solid fa-satellite-dish" style="color:var(--bordeaux)"></i> GPS site d'installation</label>
+  <div class="gps-info-bar" id="install-gps-bar">
+    {% if client.install_gps_lat %}
+      <span class="gps-val"><i class="fa-solid fa-check-circle" style="color:var(--success)"></i>
+        {{ client.install_gps_lat }}, {{ client.install_gps_lng }}</span>
+    {% else %}
+      <span class="gps-val c-muted"><i class="fa-solid fa-circle-info"></i> Cliquez sur la carte pour placer le point</span>
+    {% endif %}
+    <button type="button" class="btn btn-secondary btn-xs" onclick="captureCurrentPosition('install')">
+      <i class="fa-solid fa-location-crosshairs"></i> Ma position
+    </button>
+  </div>
+  <input type="hidden" name="install_gps_lat" id="install_gps_lat" value="{{ client.install_gps_lat|default:'' }}">
+  <input type="hidden" name="install_gps_lng" id="install_gps_lng" value="{{ client.install_gps_lng|default:'' }}">
+  <input type="hidden" name="install_gps" id="install_gps" value="{{ client.install_gps|default:'' }}">
+  <div id="install-map" class="map-box"></div>
+  <small class="field-hint">Cliquez ou glissez le marqueur pour positionner le site d'installation.</small>
+</div>

@@ -1,0 +1,72 @@
+{% extends "web/base.html" %}
+{% block title %}{{ equipement.reference }} — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div><div class="ph-title">{{ equipement.reference }}</div><div class="ph-sub">{{ equipement.designation }}</div></div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:stock-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a>
+    <a href="{% url 'web:stock-update' pk=equipement.pk %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-pen"></i> Modifier</a>
+  </div>
+</div>
+<div class="g2">
+  <div class="card">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-microchip"></i> Détails</div>
+      {% if equipement.statut == 'disponible' %}<span class="badge b-success">Disponible</span>
+      {% elif equipement.statut == 'deploye' %}<span class="badge b-info">Déployé</span>
+      {% elif equipement.statut == 'sav' %}<span class="badge b-warning">SAV</span>
+      {% else %}<span class="badge b-danger">{{ equipement.get_statut_display }}</span>{% endif %}
+    </div>
+    <div class="card-body">
+      <div class="stat-row"><span class="sl">Référence</span><span class="sv fw7">{{ equipement.reference }}</span></div>
+      <div class="stat-row"><span class="sl">Catégorie</span><span class="sv">{{ equipement.categorie.nom }}</span></div>
+      <div class="stat-row"><span class="sl">Marque / Modèle</span><span class="sv">{{ equipement.marque }} {{ equipement.modele }}</span></div>
+      <div class="stat-row"><span class="sl">N° série</span><span class="sv fw6">{{ equipement.numero_serie|default:"—" }}</span></div>
+      <div class="stat-row"><span class="sl">Emplacement</span><span class="sv">{{ equipement.emplacement|default:"—" }}</span></div>
+      <div class="stat-row"><span class="sl">Client</span><span class="sv">{% if equipement.client %}<a href="{% url 'web:client-detail' pk=equipement.client.pk %}">{{ equipement.client.raison_sociale }}</a>{% else %}—{% endif %}</span></div>
+      <div class="stat-row"><span class="sl">Prix d'achat</span><span class="sv">{{ equipement.prix_achat_ht|floatformat:0|default:"—" }} FCFA</span></div>
+      <div class="stat-row"><span class="sl">Fin garantie</span><span class="sv">{{ equipement.date_fin_garantie|date:"d/m/Y"|default:"—" }}</span></div>
+    </div>
+    <div class="card-header" style="border-top:1px solid var(--border)"><div class="card-title"><i class="fa-solid fa-arrows-rotate"></i> Nouveau mouvement</div></div>
+    <div class="card-body">
+      <form method="post" action="{% url 'web:stock-mouvement' %}">{% csrf_token %}
+        <input type="hidden" name="equipement" value="{{ equipement.pk }}">
+        <div class="form-row">
+          <div class="form-group"><label>Type</label>
+            <select name="type_mouvement">
+              <option value="entree">Entrée en stock</option>
+              <option value="sortie">Sortie (déploiement)</option>
+              <option value="retour_sav">Retour SAV</option>
+              <option value="transfert">Transfert</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Date</label><input type="date" name="date_mouvement" required></div>
+        </div>
+        <div class="form-group"><label>Motif</label><input type="text" name="motif" placeholder="Motif du mouvement"></div>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-check"></i> Enregistrer</button>
+      </form>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-history"></i> Historique mouvements</div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Type</th><th>Date</th><th>Client</th><th>Motif</th><th>Par</th></tr></thead>
+      <tbody>
+      {% for mv in mouvements %}
+      <tr>
+        <td>{% if mv.type_mouvement == 'entree' %}<span class="badge b-success">Entrée</span>
+            {% elif mv.type_mouvement == 'sortie' %}<span class="badge b-info">Sortie</span>
+            {% elif mv.type_mouvement == 'retour_sav' %}<span class="badge b-warning">SAV</span>
+            {% else %}<span class="badge b-gray">{{ mv.get_type_mouvement_display }}</span>{% endif %}</td>
+        <td>{{ mv.date_mouvement|date:"d/m/Y" }}</td>
+        <td>{{ mv.client.raison_sociale|truncatechars:16|default:"—" }}</td>
+        <td>{{ mv.motif|default:"—" }}</td>
+        <td>{{ mv.realise_par.full_name|default:"—" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="empty" style="padding:20px">Aucun mouvement</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+</div>
+{% endblock %}

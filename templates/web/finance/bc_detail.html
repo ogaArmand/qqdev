@@ -1,0 +1,55 @@
+{% extends "web/base.html" %}
+{% block title %}{{ bc.reference }} — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div><div class="ph-title">{{ bc.reference }}</div><div class="ph-sub">{{ bc.fournisseur.nom }}</div></div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:bc-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a>
+    <a href="{% url 'web:bc-print' pk=bc.pk %}" class="btn btn-secondary btn-sm" target="_blank"><i class="fa-solid fa-print"></i> PDF</a>
+  </div>
+</div>
+<div class="g31">
+  <div class="card">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-file-contract"></i> Lignes</div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Désignation</th><th>Qté</th><th>Unité</th><th>PU HT</th><th class="text-right">Total HT</th></tr></thead>
+      <tbody>{% for l in bc.lignes.all %}
+      <tr><td class="fw">{{ l.designation }}</td><td>{{ l.quantite }}</td><td>{{ l.unite }}</td>
+          <td>{{ l.prix_unitaire|floatformat:0 }}</td><td class="text-right fw6">{{ l.total|floatformat:0 }}</td></tr>
+      {% endfor %}</tbody>
+      <tfoot>
+        <tr style="background:#f7f8fc"><td colspan="4" class="text-right">Sous-total HT</td><td class="text-right fw6">{{ bc.sous_total|floatformat:0 }}</td></tr>
+        <tr style="background:#f7f8fc"><td colspan="4" class="text-right">TVA {{ bc.taux_tva }}%</td><td class="text-right fw6">{{ bc.montant_tva|floatformat:0 }}</td></tr>
+        <tr style="background:var(--bordeaux-pale)"><td colspan="4" class="text-right fw7">TOTAL TTC</td><td class="text-right fw8" style="color:var(--bordeaux)">{{ bc.total_ttc|floatformat:0 }} FCFA</td></tr>
+      </tfoot>
+    </table></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-info-circle"></i> Informations</div>
+        {% if bc.statut == 'paye' %}<span class="badge b-success">Payé</span>
+        {% elif bc.statut == 'receptionne' %}<span class="badge b-info">Réceptionné</span>
+        {% elif bc.statut == 'approuve' %}<span class="badge b-info">Approuvé</span>
+        {% else %}<span class="badge b-gray">{{ bc.get_statut_display }}</span>{% endif %}
+      </div>
+      <div class="card-body">
+        <div class="stat-row"><span class="sl">Fournisseur</span><span class="sv fw6">{{ bc.fournisseur.nom }}</span></div>
+        <div class="stat-row"><span class="sl">Date commande</span><span class="sv">{{ bc.date_commande|date:"d/m/Y" }}</span></div>
+        <div class="stat-row"><span class="sl">Livraison prévue</span><span class="sv">{{ bc.date_livraison_prev|date:"d/m/Y"|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">Paiement</span><span class="sv">{{ bc.get_mode_paiement_display }}</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-gear"></i> Changer statut</div></div>
+      <div class="card-body">
+        <form method="post" action="{% url 'web:bc-statut' pk=bc.pk %}">{% csrf_token %}
+          <div class="form-group"><select name="statut">
+            {% for s,l in bc.STATUT_CHOICES %}<option value="{{ s }}" {% if bc.statut == s %}selected{% endif %}>{{ l }}</option>{% endfor %}
+          </select></div>
+          <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-check"></i> Mettre à jour</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="fr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signaler un incident — QUANTIS CI TELECOM</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'DM Sans',sans-serif;background:#f0f2f5;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#fff;border:1px solid #dde1e8;border-radius:14px;padding:32px;max-width:520px;width:100%;box-shadow:0 4px 20px rgba(0,0,0,.07)}
+.logo{display:flex;align-items:center;gap:10px;margin-bottom:24px}
+.logo-ic{width:38px;height:38px;background:linear-gradient(135deg,#7d1128,#c0213f);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff}
+h1{font-size:20px;font-weight:700;color:#1a1d27;margin-bottom:4px}
+p.sub{font-size:13px;color:#8b92ad;margin-bottom:20px}
+label{display:block;font-size:11px;font-weight:600;color:#4a5068;margin-bottom:5px;text-transform:uppercase;letter-spacing:.3px}
+.fg{margin-bottom:14px}
+input,select,textarea{width:100%;border:1px solid #dde1e8;border-radius:8px;padding:9px 12px;font-size:13.5px;color:#1a1d27;outline:none;transition:all .15s;font-family:'DM Sans',sans-serif}
+input:focus,select:focus,textarea:focus{border-color:#7d1128;box-shadow:0 0 0 3px rgba(125,17,40,.1)}
+textarea{resize:vertical;min-height:80px}
+.btn{width:100%;background:#7d1128;color:#fff;border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s}
+.btn:hover{background:#9b1a35}
+.success{background:#e8f7f2;border:1px solid rgba(15,155,110,.2);border-radius:8px;padding:16px;text-align:center;color:#0f9b6e}
+.success i{font-size:32px;margin-bottom:8px;display:block}
+.err{background:#fde8e8;border:1px solid rgba(220,38,38,.15);border-radius:8px;padding:10px;font-size:13px;color:#dc2626;margin-bottom:14px}
+</style></head><body>
+<div class="card">
+<div class="logo">
+  <div class="logo-ic"><i class="fa-solid fa-satellite-dish"></i></div>
+  <div><div style="font-weight:800;font-size:13px;color:#1a1d27">QUANTIS CI TELECOM</div>
+  <div style="font-size:9px;color:#b0b7cc;letter-spacing:1.5px;text-transform:uppercase">Portail d'assistance</div></div>
+</div>
+{% if success %}
+<div class="success">
+  <i class="fa-solid fa-check-circle"></i>
+  <strong>Incident signalé avec succès</strong>
+  <p style="margin-top:6px;font-size:13px">Votre référence : <strong>{{ reference }}</strong><br>Notre équipe vous contactera rapidement.</p>
+</div>
+{% else %}
+<h1>Signaler un incident</h1>
+<p class="sub">Connectivité, équipement ou autre problème — notre équipe vous répond</p>
+{% if error %}<div class="err"><i class="fa-solid fa-circle-exclamation"></i> {{ error }}</div>{% endif %}
+<form method="post">{% csrf_token %}
+<div class="fg"><label>Votre référence client <span style="color:#dc2626">*</span></label>
+  <input type="text" name="client_ref" placeholder="ex: CLI-0001" required></div>
+<div class="fg"><label>Type de problème <span style="color:#dc2626">*</span></label>
+  <select name="type_incident">
+    <option value="perte_signal">Perte de signal</option>
+    <option value="lenteur">Lenteur / Débit insuffisant</option>
+    <option value="equipement_hs">Équipement hors service</option>
+    <option value="latence">Latence élevée</option>
+    <option value="coupure">Coupure totale</option>
+    <option value="facturation">Problème de facturation</option>
+    <option value="autre">Autre</option>
+  </select>
+</div>
+<div class="fg"><label>Résumé du problème <span style="color:#dc2626">*</span></label>
+  <input type="text" name="titre" required placeholder="ex: Perte de connexion depuis ce matin"></div>
+<div class="fg"><label>Description détaillée</label>
+  <textarea name="description" placeholder="Décrivez le problème, depuis quand, symptômes observés…"></textarea></div>
+<button type="submit" class="btn"><i class="fa-solid fa-paper-plane"></i> &nbsp;Envoyer le signalement</button>
+</form>
+{% endif %}
+</div></body></html>

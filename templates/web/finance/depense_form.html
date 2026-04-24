@@ -1,0 +1,32 @@
+{% extends "web/base.html" %}
+{% block title %}Nouvelle dépense — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph"><div><div class="ph-title">Nouvelle dépense</div></div>
+  <a href="{% url 'web:depense-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a></div>
+<div class="card" style="max-width:650px">
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+  <div class="card-body">
+    <div class="form-group"><label>Libellé <span class="req">*</span></label><input type="text" name="libelle" required></div>
+    <div class="form-row">
+      <div class="form-group"><label>Catégorie</label>
+        <select name="categorie"><option value="">— Sélectionner —</option>
+          {% for c in categories %}<option value="{{ c.pk }}">{{ c.nom }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label>Fournisseur</label>
+        <select name="fournisseur"><option value="">— Aucun —</option>
+          {% for f in fournisseurs %}<option value="{{ f.pk }}">{{ f.nom }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Montant (FCFA) <span class="req">*</span></label><input type="number" name="montant" step="1" required></div>
+      <div class="form-group"><label>Mode paiement</label>
+        <select name="mode_paiement">{% for m,l in paiement_choices %}<option value="{{ m }}">{{ l }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="form-group"><label>Date <span class="req">*</span></label><input type="date" name="date_depense" required></div>
+    <div class="form-group"><label>Description</label><textarea name="description"></textarea></div>
+    <div class="form-group"><label>Justificatif</label><input type="file" name="justificatif" style="padding:6px"></div>
+  </div>
+  <div class="card-footer">
+    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Enregistrer</button>
+  </div>
+  </form>
+</div>
+{% endblock %}

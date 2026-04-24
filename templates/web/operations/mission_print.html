@@ -1,0 +1,96 @@
+<!DOCTYPE html><html lang="fr"><head>
+<meta charset="UTF-8"><title>{{ mission.reference }}</title>
+<style>
+@page{margin:18mm 20mm;size:A4}
+body{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11px;color:#1a1a2e;margin:0}
+.header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #7d1128;padding-bottom:14px;margin-bottom:18px}
+.logo{font-size:16px;font-weight:900;color:#7d1128} .logo-sub{font-size:9px;color:#8b92ad;letter-spacing:2px;text-transform:uppercase;margin-top:3px}
+.doc-title{font-size:18px;font-weight:900;text-align:right;color:#1a1a2e}
+.doc-ref{color:#7d1128;font-size:13px;font-weight:700;text-align:right;margin-top:3px}
+.section{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#7d1128;border-bottom:1px solid #7d1128;padding-bottom:4px;margin:14px 0 8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{margin-bottom:8px}
+.field label{display:block;font-size:9px;font-weight:700;color:#8b92ad;text-transform:uppercase;letter-spacing:.8px;margin-bottom:2px}
+.field span{font-size:11px;font-weight:600;color:#1a1a2e}
+.box{border:1px solid #dde1e8;border-radius:6px;padding:12px;min-height:80px;margin-bottom:12px;font-size:11px;line-height:1.6}
+.sig-box{border:1px solid #dde1e8;border-radius:6px;height:60px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:10.5px}
+th{background:#1c2035;color:#fff;padding:6px 8px;text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.8px}
+td{padding:7px 8px;border-bottom:1px solid #eee}
+.badge{padding:2px 7px;border-radius:10px;font-size:9.5px;font-weight:700}
+.b-crit{background:#fde8e8;color:#dc2626} .b-urg{background:#fef3e2;color:#d97706} .b-norm{background:#eff4ff;color:#2563eb}
+.footer{position:fixed;bottom:0;width:100%;font-size:9px;color:#aaa;text-align:center;border-top:1px solid #eee;padding-top:6px}
+</style></head><body>
+<div class="header">
+  <div>
+    <div class="logo">QUANTIS CI TELECOM</div>
+    <div class="logo-sub">Serenae Group</div>
+    <div style="font-size:10px;color:#555;margin-top:8px">Tel : +225 XX XX XX XX XX<br>Abidjan — Côte d'Ivoire</div>
+  </div>
+  <div>
+    <div class="doc-title">ORDRE DE MISSION</div>
+    <div class="doc-ref">{{ mission.reference }}</div>
+    <div style="font-size:10px;color:#555;text-align:right;margin-top:5px">
+      Émis le {% now "d/m/Y" %}<br>
+      Priorité : <span class="badge {% if mission.priorite == 'critique' %}b-crit{% elif mission.priorite == 'urgent' %}b-urg{% else %}b-norm{% endif %}">{{ mission.get_priorite_display }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="grid">
+  <div>
+    <div class="section">Mission</div>
+    <div class="field"><label>Type d'intervention</label><span>{{ mission.get_type_mission_display }}</span></div>
+    <div class="field"><label>Date et heure prévues</label><span>{{ mission.date_prevue|date:"d/m/Y" }} {% if mission.heure_prevue %}à {{ mission.heure_prevue|time:"H:i" }}{% endif %}</span></div>
+    <div class="field"><label>Statut</label><span>{{ mission.get_statut_display }}</span></div>
+  </div>
+  <div>
+    <div class="section">Client</div>
+    <div class="field"><label>Raison sociale</label><span>{{ mission.client.raison_sociale }}</span></div>
+    <div class="field"><label>Référence</label><span>{{ mission.client.reference }}</span></div>
+    <div class="field"><label>Contact</label><span>{{ mission.client.tel_principal }}</span></div>
+  </div>
+</div>
+
+<div class="section">Technicien assigné</div>
+<div class="grid">
+  <div>
+    <div class="field"><label>Nom complet</label><span>{{ mission.technicien.full_name|default:"Non assigné" }}</span></div>
+    <div class="field"><label>Contact</label><span>{{ mission.technicien.phone|default:"—" }}</span></div>
+  </div>
+</div>
+
+<div class="section">Adresse d'intervention</div>
+<div class="box">{{ mission.adresse_intervention }}</div>
+
+{% if mission.equipements_necessaires %}
+<div class="section">Équipements à emporter</div>
+<div class="box">{{ mission.equipements_necessaires }}</div>
+{% endif %}
+
+{% if mission.instructions %}
+<div class="section">Instructions</div>
+<div class="box">{{ mission.instructions }}</div>
+{% endif %}
+
+{% if mission.rapport_terrain %}
+<div class="section">Rapport terrain</div>
+<div class="box">{{ mission.rapport_terrain }}</div>
+{% endif %}
+
+<div class="section">Signatures</div>
+<div class="grid">
+  <div>
+    <div style="font-size:10px;font-weight:600;margin-bottom:4px">Technicien : {{ mission.technicien.full_name|default:"________" }}</div>
+    <div class="sig-box"></div>
+  </div>
+  <div>
+    <div style="font-size:10px;font-weight:600;margin-bottom:4px">Client / Représentant</div>
+    <div class="sig-box"></div>
+  </div>
+</div>
+
+<div class="footer">
+  QUANTIS CI TELECOM — Serenae Group &nbsp;|&nbsp; Ordre de Mission {{ mission.reference }} &nbsp;|&nbsp; {% now "d/m/Y" %}
+</div>
+</body></html>

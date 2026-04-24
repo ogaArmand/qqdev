@@ -1,0 +1,115 @@
+{% extends "web/base.html" %}
+{% block title %}{{ incident.reference }} — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div>
+    <div class="ph-title">{{ incident.reference }}</div>
+    <div class="ph-sub">{{ incident.titre }}</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:incident-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a>
+  </div>
+</div>
+<div class="g13">
+  <!-- Infos incident -->
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i class="fa-solid fa-triangle-exclamation"></i> Détails</div>
+        {% if incident.priorite == 'critique' %}<span class="badge b-danger">CRITIQUE</span>
+        {% elif incident.priorite == 'elevee' %}<span class="badge b-warning">ÉLEVÉE</span>
+        {% elif incident.priorite == 'moyenne' %}<span class="badge b-info">MOYENNE</span>
+        {% else %}<span class="badge b-gray">Faible</span>{% endif %}
+      </div>
+      <div class="card-body">
+        <div class="stat-row"><span class="sl">Client</span><span class="sv fw6"><a href="{% url 'web:client-detail' pk=incident.client.pk %}">{{ incident.client.raison_sociale }}</a></span></div>
+        <div class="stat-row"><span class="sl">Type</span><span class="sv">{{ incident.get_type_incident_display }}</span></div>
+        <div class="stat-row"><span class="sl">Canal</span><span class="sv">{{ incident.get_canal_display }}</span></div>
+        <div class="stat-row"><span class="sl">Signalé le</span><span class="sv">{{ incident.date_signalement|date:"d/m/Y à H:i" }}</span></div>
+        <div class="stat-row"><span class="sl">Prise en charge</span><span class="sv">{{ incident.date_prise_charge|date:"d/m/Y à H:i"|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">Résolu le</span><span class="sv">{{ incident.date_resolution|date:"d/m/Y à H:i"|default:"—" }}</span></div>
+        {% if incident.delai_resolution_h %}<div class="stat-row"><span class="sl">Délai résolution</span><span class="sv fw6">{{ incident.delai_resolution_h }}h</span></div>{% endif %}
+      </div>
+    </div>
+
+    <!-- Changer statut -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-gear"></i> Mise à jour</div></div>
+      <div class="card-body">
+        <form method="post" action="{% url 'web:incident-statut' pk=incident.pk %}">{% csrf_token %}
+          <div class="form-group"><label>Technicien assigné</label>
+            <select name="technicien">
+              <option value="">— Non assigné —</option>
+              {% for t in techniciens %}<option value="{{ t.pk }}" {% if incident.technicien_id == t.pk %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group"><label>Nouveau statut</label>
+            <select name="statut">
+              {% for s,l in statut_choices %}<option value="{{ s }}" {% if incident.statut == s %}selected{% endif %}>{{ l }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group"><label>Solution appliquée</label>
+            <textarea name="solution" placeholder="Décrire la solution…">{{ incident.solution }}</textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-check"></i> Mettre à jour</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Description + commentaires -->
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-align-left"></i> Description</div>
+        {% if incident.statut == 'resolu' %}<span class="badge b-success">Résolu</span>
+        {% elif incident.statut == 'en_cours' %}<span class="badge b-info">En cours</span>
+        {% elif incident.statut == 'nouveau' %}<span class="badge b-bordeaux">Nouveau</span>
+        {% else %}<span class="badge b-gray">{{ incident.get_statut_display }}</span>{% endif %}
+      </div>
+      <div class="card-body">
+        <p style="font-size:14px;line-height:1.6;color:var(--text)">{{ incident.description|linebreaks }}</p>
+        {% if incident.solution %}
+        <div class="divider"></div>
+        <div style="background:var(--success-bg);border:1px solid rgba(15,155,110,.2);border-radius:var(--r);padding:12px 14px;font-size:13px">
+          <strong style="color:var(--success)"><i class="fa-solid fa-check-circle"></i> Solution appliquée</strong>
+          <p style="margin-top:6px;color:var(--text)">{{ incident.solution|linebreaks }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Commentaires -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-comments"></i> Journal ({{ commentaires|length }})</div></div>
+      <div class="card-body">
+        {% for c in commentaires %}
+        <div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;gap:10px">
+          <div style="width:30px;height:30px;border-radius:50%;background:var(--bordeaux-pale);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--bordeaux);flex-shrink:0">
+            {{ c.auteur.first_name.0|default:"?" }}{{ c.auteur.last_name.0|default:"" }}
+          </div>
+          <div style="flex:1">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
+              <span style="font-weight:600;font-size:12px">{{ c.auteur.full_name|default:"Portail" }}</span>
+              <span style="font-size:11px;color:var(--text-muted)">{{ c.created_at|date:"d/m H:i" }}</span>
+            </div>
+            <div style="font-size:13px;color:var(--text)">{{ c.texte|linebreaks }}</div>
+            {% if c.interne %}<span style="font-size:10px;font-weight:600;color:var(--warning);background:var(--warning-bg);padding:1px 6px;border-radius:4px">Note interne</span>{% endif %}
+          </div>
+        </div>
+        {% empty %}
+        <div class="empty" style="padding:16px"><i class="fa-solid fa-comment-slash"></i><br>Aucun commentaire</div>
+        {% endfor %}
+        <form method="post" action="{% url 'web:incident-commenter' pk=incident.pk %}" style="margin-top:12px">{% csrf_token %}
+          <div class="form-group"><textarea name="texte" rows="3" placeholder="Ajouter un commentaire…"></textarea></div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <label style="display:flex;align-items:center;gap:5px;font-size:12px;text-transform:none;font-weight:500;cursor:pointer">
+              <input type="checkbox" name="interne" style="width:auto"> Note interne
+            </label>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-paper-plane"></i> Envoyer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

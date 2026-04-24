@@ -1,0 +1,43 @@
+{% extends "web/base.html" %}
+{% block title %}Dépenses — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph"><div><div class="ph-title">Dépenses</div><div class="ph-sub">Total : {{ total|floatformat:0 }} FCFA</div></div>
+  <a href="{% url 'web:depense-create' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Nouvelle</a></div>
+<div class="card">
+  <div class="card-header">
+    <form method="get" style="display:flex;gap:8px;flex:1;flex-wrap:wrap;align-items:center">
+      <input type="text" name="q" value="{{ q }}" placeholder="Référence, libellé…" style="width:180px">
+      <select name="categorie" style="width:170px">
+        <option value="">Toutes catégories</option>
+        {% for c in categories %}<option value="{{ c.pk }}" {% if cat_filter == c.pk|stringformat:'s' %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}
+      </select>
+      <select name="statut" style="width:140px">
+        <option value="">Tous statuts</option>
+        {% for s,l in statut_choices %}<option value="{{ s }}" {% if statut_filter == s %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-secondary btn-sm"><i class="fa-solid fa-filter"></i></button>
+    </form>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Réf.</th><th>Libellé</th><th>Catégorie</th><th>Fournisseur</th><th>Montant</th><th>Statut</th><th>Date</th><th></th></tr></thead>
+    <tbody>
+    {% for d in depenses %}
+    <tr>
+      <td class="ref"><a href="{% url 'web:depense-detail' pk=d.pk %}">{{ d.reference }}</a></td>
+      <td class="fw">{{ d.libelle|truncatechars:30 }}</td>
+      <td>{{ d.categorie.nom|default:"—" }}</td>
+      <td>{{ d.fournisseur.nom|default:"—" }}</td>
+      <td class="fw6">{{ d.montant|floatformat:0 }} FCFA</td>
+      <td>{% if d.statut == 'payee' %}<span class="badge b-success">Payée</span>
+          {% elif d.statut == 'validee' %}<span class="badge b-info">Validée</span>
+          {% else %}<span class="badge b-gray">{{ d.get_statut_display }}</span>{% endif %}</td>
+      <td>{{ d.date_depense|date:"d/m/Y" }}</td>
+      <td><a href="{% url 'web:depense-detail' pk=d.pk %}" class="ib"><i class="fa-solid fa-eye"></i></a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="8" class="empty"><i class="fa-solid fa-receipt"></i><br>Aucune dépense</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

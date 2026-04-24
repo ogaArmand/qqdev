@@ -1,0 +1,57 @@
+{% extends "web/base.html" %}
+{% block title %}Incidents — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div><div class="ph-title">Incidents & Support</div>
+  <div class="ph-sub">{{ ouverts }} ouvert{{ ouverts|pluralize }} — {% if critiques > 0 %}<span style="color:var(--danger);font-weight:700">{{ critiques }} critique{{ critiques|pluralize }}</span>{% else %}Aucun critique{% endif %}</div></div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:incident-signaler' %}" class="btn btn-secondary btn-sm" target="_blank"><i class="fa-solid fa-globe"></i> Portail client</a>
+    <a href="{% url 'web:incident-create' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Nouveau</a>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header">
+    <form method="get" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1">
+      <input type="text" name="q" value="{{ q }}" placeholder="Recherche réf, titre, client…" style="width:200px">
+      <select name="statut" style="width:160px">
+        <option value="">Tous statuts</option>
+        {% for s,l in statut_choices %}<option value="{{ s }}" {% if statut_filter == s %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+      <select name="priorite" style="width:140px">
+        <option value="">Toutes priorités</option>
+        {% for p,l in priorite_choices %}<option value="{{ p }}" {% if priorite_filter == p %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-secondary btn-sm"><i class="fa-solid fa-filter"></i> Filtrer</button>
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Réf.</th><th>Client</th><th>Titre</th><th>Type</th><th>Priorité</th><th>Statut</th><th>Technicien</th><th>Date</th><th></th></tr></thead>
+      <tbody>
+      {% for inc in incidents %}
+      <tr>
+        <td class="ref"><a href="{% url 'web:incident-detail' pk=inc.pk %}">{{ inc.reference }}</a></td>
+        <td class="fw">{{ inc.client.raison_sociale|truncatechars:20 }}</td>
+        <td>{{ inc.titre|truncatechars:35 }}</td>
+        <td><span style="font-size:11px">{{ inc.get_type_incident_display }}</span></td>
+        <td>{% if inc.priorite == 'critique' %}<span class="badge b-danger">Critique</span>
+            {% elif inc.priorite == 'elevee' %}<span class="badge b-warning">Élevée</span>
+            {% elif inc.priorite == 'moyenne' %}<span class="badge b-info">Moyenne</span>
+            {% else %}<span class="badge b-gray">Faible</span>{% endif %}</td>
+        <td>{% if inc.statut == 'nouveau' %}<span class="badge b-bordeaux">Nouveau</span>
+            {% elif inc.statut == 'en_cours' %}<span class="badge b-info">En cours</span>
+            {% elif inc.statut == 'resolu' %}<span class="badge b-success">Résolu</span>
+            {% elif inc.statut == 'ferme' %}<span class="badge b-success">Fermé</span>
+            {% else %}<span class="badge b-gray">{{ inc.get_statut_display }}</span>{% endif %}</td>
+        <td>{{ inc.technicien.full_name|default:"—" }}</td>
+        <td style="font-size:11px;white-space:nowrap">{{ inc.date_signalement|date:"d/m H:i" }}</td>
+        <td><a href="{% url 'web:incident-detail' pk=inc.pk %}" class="ib"><i class="fa-solid fa-eye"></i></a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9" class="empty"><i class="fa-solid fa-check-circle c-success"></i><br>Aucun incident trouvé</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

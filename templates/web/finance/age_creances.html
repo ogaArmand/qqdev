@@ -1,0 +1,113 @@
+{% extends "web/base.html" %}
+{% block title %}Âge des créances — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+
+<div class="ph">
+  <div>
+    <div class="ph-title">Âge des créances</div>
+    <div class="ph-sub">Analyse des factures impayées par tranche de retard</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:balance-clients' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-users"></i> Balance Clients</a>
+    <a href="{% url 'web:facture-list' %}?statut=en_retard" class="btn btn-secondary btn-sm"><i class="fa-solid fa-clock"></i> Factures en retard</a>
+  </div>
+</div>
+
+<!-- Total créances -->
+<div class="card" style="margin-bottom:14px;border-left:4px solid var(--bordeaux)">
+  <div class="card-body" style="padding:14px 20px;display:flex;align-items:center;gap:20px">
+    <div>
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;color:var(--text-muted)">Total créances impayées</div>
+      <div style="font-size:26px;font-weight:800;color:var(--danger)">{{ data.total|floatformat:0 }} <span style="font-size:14px;font-weight:400">FCFA TTC</span></div>
+    </div>
+    <div style="flex:1;max-width:400px">
+      {% if data.total %}
+      <div style="display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px">
+        {% if data.tranches.moins_30.total %}<div style="flex:{{ data.tranches.moins_30.total }};background:var(--success);min-width:4px" title="< 30j"></div>{% endif %}
+        {% if data.tranches.de_30_60.total %}<div style="flex:{{ data.tranches.de_30_60.total }};background:var(--warning);min-width:4px" title="30-60j"></div>{% endif %}
+        {% if data.tranches.de_60_90.total %}<div style="flex:{{ data.tranches.de_60_90.total }};background:#f97316;min-width:4px" title="60-90j"></div>{% endif %}
+        {% if data.tranches.plus_90.total %}<div style="flex:{{ data.tranches.plus_90.total }};background:var(--danger);min-width:4px" title="> 90j"></div>{% endif %}
+      </div>
+      <div style="display:flex;gap:12px;margin-top:5px;font-size:10px;color:var(--text-muted)">
+        <span style="color:var(--success)">● < 30j</span>
+        <span style="color:var(--warning)">● 30-60j</span>
+        <span style="color:#f97316">● 60-90j</span>
+        <span style="color:var(--danger)">● > 90j</span>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- 4 tranches -->
+{% for tranche_key, tranche in data.tranches.items %}
+<div class="card" style="margin-bottom:12px">
+  <div class="card-header" style="background:{% if tranche_key == 'moins_30' %}#f0fff4{% elif tranche_key == 'de_30_60' %}#fffbeb{% elif tranche_key == 'de_60_90' %}#fff7ed{% else %}#fff1f2{% endif %}">
+    <div class="card-title">
+      <i class="fa-solid fa-clock" style="color:{% if tranche_key == 'moins_30' %}var(--success){% elif tranche_key == 'de_30_60' %}var(--warning){% elif tranche_key == 'de_60_90' %}#f97316{% else %}var(--danger){% endif %}"></i>
+      {{ tranche.label }}
+    </div>
+    <div style="font-size:16px;font-weight:700;color:{% if tranche_key == 'moins_30' %}var(--success){% elif tranche_key == 'de_30_60' %}var(--warning){% elif tranche_key == 'de_60_90' %}#f97316{% else %}var(--danger){% endif %}">
+      {{ tranche.total|floatformat:0 }} FCFA
+      <span style="font-size:11px;font-weight:400;color:var(--text-muted)">({{ tranche.lignes|length }} facture(s))</span>
+    </div>
+  </div>
+  {% if tranche.lignes %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Référence</th>
+          <th>Client</th>
+          <th>Date échéance</th>
+          <th class="text-right">Retard (j)</th>
+          <th class="text-right">Montant TTC</th>
+          <th style="width:60px"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in tranche.lignes %}
+        <tr>
+          <td class="ref">{{ l.reference }}</td>
+          <td class="fw">{{ l.client|truncatechars:28 }}</td>
+          <td style="font-size:12px">{{ l.date_echeance|date:"d/m/Y" }}</td>
+          <td class="text-right">
+            <span class="badge {% if l.retard_jours < 30 %}b-success{% elif l.retard_jours < 60 %}b-warning{% elif l.retard_jours < 90 %}b-orange{% else %}b-danger{% endif %}">
+              {{ l.retard_jours }}j
+            </span>
+          </td>
+          <td class="text-right fw6">{{ l.montant|floatformat:0 }} FCFA</td>
+          <td>
+            <a href="{% url 'web:facture-list' %}?q={{ l.reference }}" class="ib" title="Voir facture"><i class="fa-solid fa-eye" style="font-size:12px"></i></a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr style="background:#f5f5fa;font-weight:700;font-size:12px">
+          <td colspan="4" style="text-align:right;padding-right:8px">Sous-total {{ tranche.label }}</td>
+          <td class="text-right">{{ tranche.total|floatformat:0 }} FCFA</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body" style="padding:12px 20px;color:var(--text-muted);font-size:13px">
+    <i class="fa-solid fa-check-circle c-success"></i> Aucune créance dans cette tranche
+  </div>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% if not data.total %}
+<div class="card">
+  <div class="empty" style="padding:40px;text-align:center">
+    <i class="fa-solid fa-check-circle" style="font-size:36px;color:var(--success);margin-bottom:12px;display:block"></i>
+    <div style="font-weight:600;margin-bottom:6px;color:var(--success)">Aucune créance impayée</div>
+    <div class="c-muted" style="font-size:13px">Toutes les factures émises sont à jour.</div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

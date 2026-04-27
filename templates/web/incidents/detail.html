@@ -78,38 +78,105 @@
       </div>
     </div>
 
-    <!-- Commentaires -->
-    <div class="card">
-      <div class="card-header"><div class="card-title"><i class="fa-solid fa-comments"></i> Journal ({{ commentaires|length }})</div></div>
-      <div class="card-body">
+    <!-- Commentaires style WhatsApp -->
+    <div class="card" style="overflow:hidden">
+      <div class="card-header" style="border-bottom:1px solid var(--border)">
+        <div class="card-title"><i class="fa-solid fa-comments"></i> Journal des échanges ({{ commentaires|length }})</div>
+        {% if not is_client %}
+        <span style="font-size:11px;color:var(--text-muted)">
+          <i class="fa-solid fa-eye-slash" style="color:var(--warning)"></i> Notes internes visibles uniquement en interne
+        </span>
+        {% endif %}
+      </div>
+
+      <!-- Zone de chat scrollable -->
+      <div id="chat-detail" style="max-height:420px;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#f5f7fa">
         {% for c in commentaires %}
-        <div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;gap:10px">
-          <div style="width:30px;height:30px;border-radius:50%;background:var(--bordeaux-pale);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--bordeaux);flex-shrink:0">
-            {{ c.auteur.first_name.0|default:"?" }}{{ c.auteur.last_name.0|default:"" }}
-          </div>
-          <div style="flex:1">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
-              <span style="font-weight:600;font-size:12px">{{ c.auteur.full_name|default:"Portail" }}</span>
-              <span style="font-size:11px;color:var(--text-muted)">{{ c.created_at|date:"d/m H:i" }}</span>
-            </div>
-            <div style="font-size:13px;color:var(--text)">{{ c.texte|linebreaks }}</div>
-            {% if c.interne %}<span style="font-size:10px;font-weight:600;color:var(--warning);background:var(--warning-bg);padding:1px 6px;border-radius:4px">Note interne</span>{% endif %}
+
+        {% if c.interne %}
+        {# ── Note interne (visible agents seulement) ── #}
+        <div style="display:flex;justify-content:center">
+          <div style="background:#fff8e1;border:1px solid #f59e0b;border-radius:8px;padding:6px 14px;font-size:11px;color:#92400e;max-width:80%;text-align:center">
+            <i class="fa-solid fa-lock" style="font-size:10px"></i>
+            <strong>Note interne</strong> — {{ c.auteur.full_name|default:"Agent" }} — {{ c.created_at|date:"d/m à H:i" }}<br>
+            {{ c.texte }}
           </div>
         </div>
-        {% empty %}
-        <div class="empty" style="padding:16px"><i class="fa-solid fa-comment-slash"></i><br>Aucun commentaire</div>
-        {% endfor %}
-        <form method="post" action="{% url 'web:incident-commenter' pk=incident.pk %}" style="margin-top:12px">{% csrf_token %}
-          <div class="form-group"><textarea name="texte" rows="3" placeholder="Ajouter un commentaire…"></textarea></div>
-          <div style="display:flex;align-items:center;gap:10px">
-            <label style="display:flex;align-items:center;gap:5px;font-size:12px;text-transform:none;font-weight:500;cursor:pointer">
-              <input type="checkbox" name="interne" style="width:auto"> Note interne
-            </label>
-            <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-paper-plane"></i> Envoyer</button>
+
+        {% elif c.auteur.role == 'client' %}
+        {# ── Message du CLIENT (à droite, bordeaux) ── #}
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <div style="max-width:70%">
+            <div style="font-size:10px;color:var(--text-muted);text-align:right;margin-bottom:3px">
+              {{ c.auteur.full_name|default:"Client" }} — {{ c.created_at|date:"d/m à H:i" }}
+            </div>
+            <div style="background:var(--bordeaux);color:white;padding:10px 14px;border-radius:18px 18px 4px 18px;font-size:13px;line-height:1.45;box-shadow:0 1px 3px rgba(0,0,0,.12)">
+              {{ c.texte|linebreaks }}
+            </div>
           </div>
-        </form>
+          <div style="width:28px;height:28px;border-radius:50%;background:var(--bordeaux);color:white;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;align-self:flex-end">
+            {{ c.auteur.first_name.0|default:"C" }}
+          </div>
+        </div>
+
+        {% else %}
+        {# ── Message AGENT (à gauche, blanc/bleu marine) ── #}
+        <div style="display:flex;justify-content:flex-start;gap:8px">
+          <div style="width:28px;height:28px;border-radius:50%;background:#1e3a5f;color:white;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;align-self:flex-end">
+            {{ c.auteur.first_name.0|default:"Q" }}
+          </div>
+          <div style="max-width:70%">
+            <div style="font-size:10px;color:var(--text-muted);margin-bottom:3px">
+              {{ c.auteur.full_name|default:"QUANTIS CI" }} — {{ c.created_at|date:"d/m à H:i" }}
+            </div>
+            <div style="background:white;color:var(--text);padding:10px 14px;border-radius:18px 18px 18px 4px;font-size:13px;line-height:1.45;box-shadow:0 1px 3px rgba(0,0,0,.08);border:1px solid var(--border)">
+              {{ c.texte|linebreaks }}
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+        {% empty %}
+        <div style="text-align:center;color:var(--text-muted);font-size:12px;padding:30px">
+          <i class="fa-solid fa-comments" style="font-size:24px;opacity:.3;display:block;margin-bottom:8px"></i>
+          Aucun échange pour le moment
+        </div>
+        {% endfor %}
       </div>
+
+      <!-- Barre de saisie -->
+      <form method="post" action="{% url 'web:incident-commenter' pk=incident.pk %}"
+            style="padding:10px 12px;border-top:1px solid var(--border);background:white;display:flex;flex-direction:column;gap:8px">
+        {% csrf_token %}
+        <div style="display:flex;gap:8px;align-items:flex-end">
+          <textarea name="texte" id="chat-input" rows="1"
+            placeholder="Écrire un message… (Entrée pour envoyer, Maj+Entrée pour nouvelle ligne)"
+            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.closest('form').submit()}"
+            style="flex:1;resize:none;border:1px solid var(--border);border-radius:20px;padding:9px 16px;font-size:13px;outline:none;max-height:120px;overflow-y:auto;line-height:1.4;font-family:inherit"></textarea>
+          <button type="submit"
+            style="width:40px;height:40px;border-radius:50%;background:var(--bordeaux);color:white;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity .15s"
+            onmouseover="this.style.opacity='.8'" onmouseout="this.style.opacity='1'"
+            title="Envoyer">
+            <i class="fa-solid fa-paper-plane" style="font-size:13px"></i>
+          </button>
+        </div>
+        {% if not is_client %}
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;cursor:pointer;color:var(--text-muted);padding-left:4px">
+          <input type="checkbox" name="interne" style="width:auto">
+          <i class="fa-solid fa-lock" style="font-size:11px;color:var(--warning)"></i>
+          Note interne (invisible pour le client)
+        </label>
+        {% endif %}
+      </form>
     </div>
   </div>
 </div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function(){
+  var c = document.getElementById('chat-detail');
+  if(c) c.scrollTop = c.scrollHeight;
+})();
+</script>
 {% endblock %}

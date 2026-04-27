@@ -1,9 +1,10 @@
 """
 QUANTIS CI TELECOM — Stock Équipements v2
-- Réservation d'équipement lors de la planification d'une installation
-- Sortie de stock automatique au démarrage d'une mission
-- Alerte seuil + proposition bon de commande en brouillon automatique
-- Tableau de bord : clients installables vs stock disponible
+Nouvelles fonctionnalités :
+  - quantite_min_commande sur CategorieEquipement
+  - verifier_et_proposer_bc() : BC brouillon auto quand seuil atteint
+  - ReservationEquipement : réservation à la création d'installation
+  - MouvementStock.save() : met à jour statut équipement + vérifie seuil
 """
 import uuid
 from datetime import date
@@ -35,7 +36,6 @@ class CategorieEquipement(models.Model):
     description  = models.TextField(blank=True)
     stock_alerte = models.PositiveIntegerField(default=3,
                        verbose_name='Seuil d\'alerte stock faible')
-    # Quantité minimale à commander quand le seuil est atteint
     quantite_min_commande = models.PositiveIntegerField(default=5,
                        verbose_name='Quantité minimale à commander')
     active       = models.BooleanField(default=True)
@@ -58,50 +58,67 @@ class CategorieEquipement(models.Model):
         return self.equipements.filter(statut=Equipement.RESERVE).count()
 
     @property
-    def stock_effectif(self):
-        """Disponible - réservé = réellement libre."""
-        return self.equipements.filter(statut=Equipement.DISPONIBLE).count()
-
-    @property
     def stock_faible(self):
         return self.stock_disponible <= self.stock_alerte
 
     def verifier_et_proposer_bc(self):
         """
-        Si le stock disponible est en-dessous du seuil d'alerte,
-        créer un bon de commande brouillon si aucun n'existe déjà.
+        Si le stock descend sous le seuil, créer un BC brouillon automatiquement
+        si aucun BC brouillon pour cette catégorie n'existe déjà.
+        Retourne le BC créé ou existant, ou None si pas de fournisseur.
         """
         if not self.stock_faible:
             return None
+
         from apps.finance.models import BonCommande, LigneBonCommande
+        # Ne pas créer si un BC brouillon auto existe déjà pour cette catégorie
         bc_existant = BonCommande.objects.filter(
             statut=BonCommande.BROUILLON,
+            genere_auto=True,
             lignes__designation__icontains=self.nom,
         ).first()
         if bc_existant:
             return bc_existant
-        # Trouver le fournisseur habituel (depuis l'historique des équipements)
-        from apps.finance.models import Tiers
-        fournisseur_habituel = Tiers.objects.filter(
-            type_tiers=Tiers.FOURNISSEUR, actif=True
-        ).first()
-        if not fournisseur_habituel:
-            return None  # Pas de fournisseur — à créer manuellement
+
         bc = BonCommande.objects.create(
-            titre           = f"[AUTO] Réapprovisionnement {self.nom}",
-            fournisseur     = fournisseur_habituel,
-            statut          = BonCommande.BROUILLON,
-            notes           = (
-                f"Proposition automatique — Seuil d'alerte atteint pour : {self.nom}\n"
-                f"Stock actuel : {self.stock_disponible} / Seuil : {self.stock_alerte}"
+            titre       = f"[AUTO] Réapprovisionnement — {self.nom}",
+            statut      = BonCommande.BROUILLON,
+            genere_auto = True,
+            notes       = (
+                f"Proposition automatique — seuil d'alerte atteint.\n"
+                f"Catégorie : {self.nom}\n"
+                f"Stock actuel : {self.stock_disponible} unité(s) / Seuil : {self.stock_alerte}"
             ),
         )
         LigneBonCommande.objects.create(
-            bon_commande = bc,
-            designation  = self.nom,
-            quantite     = self.quantite_min_commande,
+            bon_commande     = bc,
+            designation      = self.nom,
+            quantite         = self.quantite_min_commande,
             prix_unitaire_ht = 0,
         )
+        # Notifier les admins / comptables
+        try:
+            from apps.notifications.models import notifier
+            from apps.accounts.models import User
+            from django.urls import reverse
+            admins = User.objects.filter(
+                role__in=['admin', 'superviseur', 'comptable'], is_active=True
+            )
+            for u in admins:
+                notifier(
+                    destinataire = u,
+                    titre        = f"⚠ Stock faible — {self.nom}",
+                    message      = (
+                        f"Le stock de « {self.nom} » est passé sous le seuil d'alerte "
+                        f"({self.stock_disponible} restant(s)). "
+                        f"Un bon de commande brouillon {bc.reference} a été créé automatiquement."
+                    ),
+                    type_notif   = 'warning',
+                    lien         = reverse('web:bc-detail', kwargs={'pk': bc.pk}),
+                )
+        except Exception:
+            pass
+
         return bc
 
 
@@ -127,8 +144,8 @@ class Equipement(models.Model):
     marque      = models.CharField(max_length=100, blank=True)
     modele      = models.CharField(max_length=100, blank=True)
     numero_serie= models.CharField(max_length=100, blank=True, unique=True, null=True)
-    numero_imei = models.CharField(max_length=50, blank=True)
-    mac_address = models.CharField(max_length=50, blank=True)
+    numero_imei = models.CharField(max_length=50,  blank=True)
+    mac_address = models.CharField(max_length=50,  blank=True)
     statut      = models.CharField(max_length=20, choices=STATUT_CHOICES, default=DISPONIBLE)
 
     # Localisation
@@ -138,16 +155,10 @@ class Equipement(models.Model):
     emplacement = models.CharField(max_length=200, blank=True,
                                    verbose_name='Emplacement / Entrepôt')
 
-    # Achat & fournisseur (lié au modèle Tiers)
+    # Achat
     date_achat      = models.DateField(null=True, blank=True)
     prix_achat_ht   = models.DecimalField(max_digits=14, decimal_places=2,
                                            null=True, blank=True)
-    fournisseur_tiers = models.ForeignKey(
-        'finance.Tiers', on_delete=models.SET_NULL,
-        null=True, blank=True, related_name='equipements_fournis',
-        limit_choices_to={'type_tiers': 'fournisseur'},
-        verbose_name='Fournisseur (Tiers)')
-    # Champ legacy texte pour la compatibilité
     fournisseur     = models.CharField(max_length=150, blank=True)
     bon_commande_ref= models.CharField(max_length=50, blank=True)
 
@@ -177,19 +188,19 @@ class Equipement(models.Model):
 
 class ReservationEquipement(models.Model):
     """
-    Réservation d'un équipement pour une installation planifiée.
-    Créée automatiquement lors de la création d'une Installation.
-    Libérée (→ DEPLOYE) au démarrage de la mission.
+    Réservation d'équipement lors de la planification d'une installation.
+    Créée automatiquement quand une Installation est enregistrée.
+    Consommée (sortie de stock) au démarrage de la mission ou manuellement.
     """
     EN_ATTENTE = 'en_attente'
     CONFIRMEE  = 'confirmee'
+    CONSOMMEE  = 'consommee'
     ANNULEE    = 'annulee'
-    CONSOMMEE  = 'consommee'  # Mission démarrée → stock sorti
     STATUT_CHOICES = [
-        (EN_ATTENTE, 'En attente'),
+        (EN_ATTENTE, 'En attente de confirmation'),
         (CONFIRMEE,  'Confirmée'),
+        (CONSOMMEE,  'Consommée — sortie de stock effectuée'),
         (ANNULEE,    'Annulée'),
-        (CONSOMMEE,  'Consommée (sortie de stock effectuée)'),
     ]
 
     id           = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -201,9 +212,10 @@ class ReservationEquipement(models.Model):
     client       = models.ForeignKey(
         'clients.Client', on_delete=models.PROTECT,
         related_name='reservations_equipements')
-    statut       = models.CharField(max_length=20, choices=STATUT_CHOICES, default=EN_ATTENTE)
-    date_reservation = models.DateField(auto_now_add=True)
-    date_utilisation = models.DateField(null=True, blank=True)
+    statut       = models.CharField(max_length=20, choices=STATUT_CHOICES,
+                                    default=EN_ATTENTE)
+    date_reservation  = models.DateField(auto_now_add=True)
+    date_utilisation  = models.DateField(null=True, blank=True)
     notes        = models.TextField(blank=True)
     cree_par     = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
@@ -219,7 +231,7 @@ class ReservationEquipement(models.Model):
         return f"Réservation {self.equipement.reference} → {self.client.raison_sociale}"
 
     def confirmer(self):
-        """Confirme la réservation et passe l'équipement en RESERVE."""
+        """Passe l'équipement en RESERVE."""
         self.equipement.statut = Equipement.RESERVE
         self.equipement.client = self.client
         self.equipement.save(update_fields=['statut', 'client', 'updated_at'])
@@ -228,30 +240,31 @@ class ReservationEquipement(models.Model):
 
     def consommer(self, mission=None, realise_par=None):
         """
-        Déploiement réel : passe l'équipement en DEPLOYE
-        et crée un MouvementStock de SORTIE.
+        Sortie de stock effective : RESERVE → DEPLOYE.
+        Crée un MouvementStock SORTIE et vérifie le seuil.
         """
         self.equipement.statut = Equipement.DEPLOYE
         self.equipement.client = self.client
         self.equipement.save(update_fields=['statut', 'client', 'updated_at'])
-        mvt = MouvementStock.objects.create(
+
+        MouvementStock.objects.create(
             equipement     = self.equipement,
             type_mouvement = MouvementStock.SORTIE,
             date_mouvement = date.today(),
             client         = self.client,
             ordre_mission  = mission,
-            motif          = f"Déploiement installation — {self.installation.reference}",
+            motif          = f"Déploiement — {self.installation.reference}",
             realise_par    = realise_par,
         )
-        self.statut          = self.CONSOMMEE
+        self.statut           = self.CONSOMMEE
         self.date_utilisation = date.today()
         self.save(update_fields=['statut', 'date_utilisation'])
-        # Vérifier seuil après sortie
+
+        # Vérifier seuil après la sortie
         self.equipement.categorie.verifier_et_proposer_bc()
-        return mvt
 
     def annuler(self):
-        """Libère la réservation et rend l'équipement disponible."""
+        """Libère la réservation → équipement redevient DISPONIBLE."""
         if self.equipement.statut == Equipement.RESERVE:
             self.equipement.statut = Equipement.DISPONIBLE
             self.equipement.client = None
@@ -303,19 +316,18 @@ class MouvementStock(models.Model):
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
         # Mettre à jour le statut de l'équipement automatiquement
-        mapping = {
-            self.SORTIE:     Equipement.DEPLOYE,
-            self.RETOUR_SAV: Equipement.SAV,
-            self.ENTREE:     Equipement.DISPONIBLE,
-        }
-        if self.type_mouvement in mapping:
-            eq = self.equipement
-            eq.statut = mapping[self.type_mouvement]
-            if self.type_mouvement == self.SORTIE and self.client:
+        eq = self.equipement
+        if self.type_mouvement == self.SORTIE:
+            eq.statut = Equipement.DEPLOYE
+            if self.client:
                 eq.client = self.client
-            elif self.type_mouvement == self.ENTREE:
-                eq.client = None
             eq.save(update_fields=['statut', 'client', 'updated_at'])
-            # Vérifier seuil si c'est une sortie
-            if self.type_mouvement == self.SORTIE:
-                eq.categorie.verifier_et_proposer_bc()
+            # Vérifier seuil
+            eq.categorie.verifier_et_proposer_bc()
+        elif self.type_mouvement == self.RETOUR_SAV:
+            eq.statut = Equipement.SAV
+            eq.save(update_fields=['statut', 'updated_at'])
+        elif self.type_mouvement == self.ENTREE:
+            eq.statut = Equipement.DISPONIBLE
+            eq.client = None
+            eq.save(update_fields=['statut', 'client', 'updated_at'])

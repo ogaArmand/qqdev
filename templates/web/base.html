@@ -75,7 +75,7 @@
     .tb-search input::placeholder{color:var(--text-faint)}
     .tb-btn{width:33px;height:33px;border-radius:var(--r);border:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-muted);font-size:13px;transition:var(--ease);position:relative}
     .tb-btn:hover{background:var(--bg);color:var(--text)}
-    .notif-pip{position:absolute;top:4px;right:4px;width:7px;height:7px;background:var(--bordeaux-lt);border-radius:50%;border:1.5px solid #fff}
+    .notif-pip{position:absolute;top:-4px;right:-6px;min-width:18px;height:18px;background:var(--danger,#dc2626);border-radius:9px;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;padding:0 4px;line-height:1}
     .online-pill{display:flex;align-items:center;gap:5px;background:var(--success-bg);border:1px solid rgba(15,155,110,.2);border-radius:20px;padding:4px 10px;font-size:11px;font-weight:600;color:var(--success)}
     .online-dot{width:6px;height:6px;border-radius:50%;background:var(--success);animation:pulse 2s infinite}
     @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
@@ -242,23 +242,7 @@
       <i class="fa-solid fa-gauge-high"></i> Vue d'ensemble
     </a>
 
-    {% if request.user.role != 'client' %}<div class="sb-group-label">Commercial</div>
-    <a href="{% url 'web:client-list' %}" class="sb-item {% if 'client' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fa-solid fa-users"></i> Clients
-      <span class="sb-badge2">{{ total_clients_nav|default:'' }}</span>
-    </a>
-    <a href="{% url 'web:prospect-list' %}" class="sb-item {% if 'prospect' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fa-solid fa-user-plus"></i> Prospects
-    </a>
-    <a href="{% url 'web:offre-list' %}" class="sb-item {% if 'offre' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fa-solid fa-tags"></i> Offres & Tarifs
-    </a>
-    <a href="{% url 'web:client-account-create' %}" class="sb-item {% if 'client-account' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fa-solid fa-user-lock"></i> Comptes clients
-    </a>
-
-    {% endif %}
-
+    {# ═══ PORTAIL CLIENT ═══ #}
     {% if request.user.role == 'client' %}
     <div class="sb-group-label">Portail Client</div>
     <a href="{% url 'web:client-portal' %}" class="sb-item {% if request.resolver_match.url_name == 'client-portal' %}active{% endif %}">
@@ -269,8 +253,39 @@
     </a>
     <a href="{% url 'web:incident-list' %}" class="sb-item {% if 'incident' in request.resolver_match.url_name %}active{% endif %}">
       <i class="fa-solid fa-triangle-exclamation"></i> Mes incidents
+      {% if nb_incidents_nav %}<span class="sb-badge2 danger">{{ nb_incidents_nav }}</span>{% endif %}
     </a>
+    <a href="{% url 'web:incident-create' %}" class="sb-item {% if request.resolver_match.url_name == 'incident-create' %}active{% endif %}">
+      <i class="fa-solid fa-plus"></i> Signaler un incident
+    </a>
+
+    {# ═══ PERSONNEL INTERNE ═══ #}
     {% else %}
+
+    {# ── Commercial ── visible : admin, superviseur, commercial, support, technicien, comptable #}
+    {% if habilitations.can_read_clients %}
+    <div class="sb-group-label">Commercial</div>
+    <a href="{% url 'web:client-list' %}" class="sb-item {% if 'client' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-users"></i> Clients
+      {% if total_clients_nav %}<span class="sb-badge2">{{ total_clients_nav }}</span>{% endif %}
+    </a>
+    {% if habilitations.can_write_prospects %}
+    <a href="{% url 'web:prospect-list' %}" class="sb-item {% if 'prospect' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-user-plus"></i> Prospects
+    </a>
+    {% endif %}
+    <a href="{% url 'web:offre-list' %}" class="sb-item {% if 'offre' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-tags"></i> Offres & Tarifs
+    </a>
+    {% if habilitations.can_write_clients %}
+    <a href="{% url 'web:client-account-create' %}" class="sb-item {% if 'client-account' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-user-lock"></i> Comptes clients
+    </a>
+    {% endif %}
+    {% endif %}
+
+    {# ── Opérations ── visible : admin, superviseur, technicien, support, commercial #}
+    {% if habilitations.can_read_operations %}
     <div class="sb-group-label">Opérations</div>
     <a href="{% url 'web:install-list' %}" class="sb-item {% if 'install' in request.resolver_match.url_name %}active{% endif %}">
       <i class="fa-solid fa-satellite"></i> Installations
@@ -278,14 +293,25 @@
     <a href="{% url 'web:mission-list' %}" class="sb-item {% if 'mission' in request.resolver_match.url_name %}active{% endif %}">
       <i class="fa-solid fa-clipboard-list"></i> Ordres de Mission
     </a>
-    <a href="{% url 'web:stock-dashboard' %}" class="sb-item {% if 'stock' in request.resolver_match.url_name %}active{% endif %}">
+    {% if habilitations.can_read_stock %}
+    <a href="{% url 'web:stock-dashboard' %}" class="sb-item {% if request.resolver_match.url_name == 'stock-dashboard' %}active{% endif %}">
       <i class="fa-solid fa-boxes-stacked"></i> Stock Équipements
     </a>
+    <a href="{% url 'web:stock-installabilite' %}" class="sb-item {% if request.resolver_match.url_name == 'stock-installabilite' %}active{% endif %}">
+      <i class="fa-solid fa-chart-gantt"></i> Installabilité
+      {% if analyse.manque_total %}<span class="sb-badge2 danger">{{ analyse.manque_total }}</span>{% endif %}
+    </a>
+    {% endif %}
+    {% endif %}
+    {% if habilitations.can_read_incidents %}
     <a href="{% url 'web:incident-list' %}" class="sb-item {% if 'incident' in request.resolver_match.url_name %}active{% endif %}">
       <i class="fa-solid fa-triangle-exclamation"></i> Incidents
-      <span class="sb-badge2 danger">{{ nb_incidents_nav|default:'' }}</span>
+      {% if nb_incidents_nav %}<span class="sb-badge2 danger">{{ nb_incidents_nav }}</span>{% endif %}
     </a>
+    {% endif %}
 
+    {# ── Finance ── visible : admin, superviseur, comptable, commercial (lecture factures) #}
+    {% if habilitations.can_read_finance %}
     <div class="sb-group-label">Finance</div>
     <a href="{% url 'web:finance-dashboard' %}" class="sb-item {% if request.resolver_match.url_name == 'finance-dashboard' %}active{% endif %}">
       <i class="fa-solid fa-chart-line"></i> Tableau de Bord
@@ -293,28 +319,52 @@
     <a href="{% url 'web:facture-list' %}" class="sb-item {% if 'facture' in request.resolver_match.url_name %}active{% endif %}">
       <i class="fa-solid fa-file-invoice-dollar"></i> Facturation
     </a>
+    {% if habilitations.can_write_finance %}
     <a href="{% url 'web:depense-list' %}" class="sb-item {% if 'depense' in request.resolver_match.url_name %}active{% endif %}">
       <i class="fa-solid fa-receipt"></i> Dépenses
     </a>
     <a href="{% url 'web:bc-list' %}" class="sb-item {% if 'bc' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fa-solid fa-file-contract"></i> Bons de Commande
+      <i class="fa-solid fa-cart-shopping"></i> Bons de Commande
+      {% if nb_bc_auto %}<span class="sb-badge2 warning">{{ nb_bc_auto }}</span>{% endif %}
     </a>
+    <a href="{% url 'web:fournisseur-list' %}" class="sb-item {% if 'fournisseur' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-truck"></i> Fournisseurs
+    </a>
+    {% endif %}
+    {% if habilitations.can_read_comptabilite %}
     <a href="{% url 'web:ecriture-list' %}" class="sb-item {% if 'ecriture' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fa-solid fa-book"></i> Écritures Comptables
+      <i class="fa-solid fa-book"></i> Écritures
     </a>
-    <a href="{% url 'web:compte-resultat' %}" class="sb-item {% if 'resultat' in request.resolver_match.url_name or 'bilan' in request.resolver_match.url_name or 'balance' in request.resolver_match.url_name %}active{% endif %}">
+    <a href="{% url 'web:grand-livre' %}" class="sb-item {% if 'grand-livre' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-book-open"></i> Grand Livre
+    </a>
+    <a href="{% url 'web:balance-tiers' %}" class="sb-item {% if 'balance-tiers' in request.resolver_match.url_name or 'balance-clients' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-balance-scale"></i> Balance Tiers
+    </a>
+    <a href="{% url 'web:compte-resultat' %}" class="sb-item {% if 'resultat' in request.resolver_match.url_name or 'bilan' in request.resolver_match.url_name or 'balance' == request.resolver_match.url_name %}active{% endif %}">
       <i class="fa-solid fa-chart-pie"></i> États Financiers
     </a>
-
+    <a href="{% url 'web:tiers-list' %}" class="sb-item {% if 'tiers' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-id-card"></i> Tiers
+    </a>
+    {% endif %}
     {% endif %}
 
+    {# ── Système ── visible : admin uniquement #}
     <div class="sb-group-label">Système</div>
-    <a href="/admin/" class="sb-item" {% if not request.user.is_staff %}style="display:none"{% endif %}>
-      <i class="fa-solid fa-shield-halved"></i> Administration
+    {% if habilitations.is_admin %}
+    <a href="{% url 'web:user-list' %}" class="sb-item {% if 'user' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-users-gear"></i> Utilisateurs
     </a>
+    <a href="/admin/" class="sb-item">
+      <i class="fa-solid fa-shield-halved"></i> Administration Django
+    </a>
+    {% endif %}
     <a href="{% url 'web:profil' %}" class="sb-item {% if 'profil' in request.resolver_match.url_name %}active{% endif %}">
       <i class="fa-solid fa-user-circle"></i> Mon Profil
     </a>
+
+    {% endif %}{# fin personnel interne #}
   </div>
 
   <div class="sb-footer">
@@ -342,9 +392,11 @@
   </div>
   <div style="display:flex;gap:8px;align-items:center">
     <div class="online-pill"><div class="online-dot"></div> En ligne</div>
-    <a href="{% url 'web:notifications-list' %}" class="tb-btn" id="notifBtn" title="Notifications">
+    <a href="{% url 'web:notifications-list' %}" class="tb-btn" id="notifBtn" title="Notifications" style="position:relative">
       <i class="fa-solid fa-bell"></i>
-      {% if nb_notifs > 0 %}<div class="notif-pip"></div>{% endif %}
+      {% if nb_notifs > 0 %}
+      <div class="notif-pip" id="notif-badge">{{ nb_notifs }}</div>
+      {% endif %}
     </a>
     <div class="tb-btn" title="Base locale"><i class="fa-solid fa-database"></i></div>
     <a href="{% url 'web:profil' %}" class="tb-btn" title="Mon profil">
@@ -380,12 +432,20 @@ async function refreshNotifCount() {
   try {
     const r = await fetch('{% url "web:notifications-compteur" %}', {headers:{'X-Requested-With':'XMLHttpRequest'}});
     const d = await r.json();
-    const pip = document.getElementById('notifBtn')?.querySelector('.notif-pip');
-    if (d.count > 0 && !pip) {
-      const p = document.createElement('div');
-      p.className = 'notif-pip';
-      document.getElementById('notifBtn')?.appendChild(p);
-    } else if (d.count === 0 && pip) pip.remove();
+    const badge = document.getElementById('notif-badge');
+    if (d.count > 0) {
+      if (badge) {
+        badge.textContent = d.count;
+      } else {
+        const p = document.createElement('div');
+        p.className = 'notif-pip';
+        p.id = 'notif-badge';
+        p.textContent = d.count;
+        document.getElementById('notifBtn')?.appendChild(p);
+      }
+    } else if (badge) {
+      badge.remove();
+    }
   } catch {}
 }
 setInterval(refreshNotifCount, 30000);

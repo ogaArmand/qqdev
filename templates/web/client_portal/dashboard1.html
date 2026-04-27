@@ -1,0 +1,63 @@
+{% extends "web/base.html" %}
+{% block title %}Portail client — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div>
+    <div class="ph-title">Mon espace client</div>
+    <div class="ph-sub">Vue réservée à vos contrats, factures et incidents</div>
+  </div>
+  {% if portal_client %}<a href="{% url 'web:incident-create' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Signaler un incident</a>{% endif %}
+</div>
+
+{% if client_not_linked %}
+<div class="card"><div class="card-body">
+  <div class="alert alert-warning"><i class="fa-solid fa-link-slash"></i><div>Aucun client n'est lié à votre compte. Utilisez le même email que la fiche client ou rattachez le compte manuellement.</div></div>
+</div></div>
+{% else %}
+<div class="g3">
+  <div class="card"><div class="card-body"><div class="c-muted">Référence client</div><div class="fw8" style="font-size:22px">{{ portal_client.reference }}</div></div></div>
+  <div class="card"><div class="card-body"><div class="c-muted">Contrat actif</div><div class="fw8" style="font-size:22px">{{ contrat.offre_nom|default:"Aucun" }}</div></div></div>
+  <div class="card"><div class="card-body"><div class="c-muted">Prochaine facture</div><div class="fw8" style="font-size:22px">{{ contrat.prochaine_facture|date:"d/m/Y"|default:"—" }}</div></div></div>
+</div>
+
+<div class="g31">
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-building"></i> Mes informations</div></div>
+      <div class="card-body">
+        <div class="stat-row"><span class="sl">Client</span><span class="sv">{{ portal_client.raison_sociale }}</span></div>
+        <div class="stat-row"><span class="sl">Email</span><span class="sv">{{ portal_client.email_pro }}</span></div>
+        <div class="stat-row"><span class="sl">Téléphone</span><span class="sv">{{ portal_client.tel_principal }}</span></div>
+        <div class="stat-row"><span class="sl">Siège</span><span class="sv">{{ portal_client.siege_ville }}</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-file-invoice-dollar"></i> Mes factures</div><a href="{% url 'web:facture-list' %}" class="btn btn-ghost btn-xs">Voir tout</a></div>
+      <div class="table-wrap"><table><thead><tr><th>Réf.</th><th>Période</th><th>Montant TTC</th><th>Statut</th></tr></thead><tbody>
+        {% for fac in factures %}<tr><td class="ref"><a href="{% url 'web:facture-detail' pk=fac.pk %}">{{ fac.reference }}</a></td><td>{{ fac.libelle_periode }}</td><td>{{ fac.montant_ttc|floatformat:0 }} FCFA</td><td>{{ fac.get_statut_display }}</td></tr>{% empty %}<tr><td colspan="4" class="text-center c-muted" style="padding:16px">Aucune facture</td></tr>{% endfor %}
+      </tbody></table></div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-file-contract"></i> Mon contrat</div></div>
+      <div class="card-body">
+        <div class="stat-row"><span class="sl">Offre</span><span class="sv">{{ contrat.offre_nom|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">Montant HT</span><span class="sv">{{ contrat.montant_ht|floatformat:0|default:"—" }} FCFA</span></div>
+        <div class="stat-row"><span class="sl">Fréquence</span><span class="sv">{{ contrat.get_frequence_facturation_display|default:"—" }}</span></div>
+        <div class="stat-row"><span class="sl">Début</span><span class="sv">{{ contrat.date_debut|date:"d/m/Y"|default:"—" }}</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-triangle-exclamation"></i> Mes incidents</div><a href="{% url 'web:incident-create' %}" class="btn btn-ghost btn-xs">Nouveau</a></div>
+      <div class="table-wrap"><table><thead><tr><th>Réf.</th><th>Titre</th><th>Statut</th></tr></thead><tbody>
+        {% for inc in incidents %}<tr><td class="ref"><a href="{% url 'web:incident-detail' pk=inc.pk %}">{{ inc.reference }}</a></td><td>{{ inc.titre|truncatechars:28 }}</td><td>{{ inc.get_statut_display }}</td></tr>{% empty %}<tr><td colspan="3" class="text-center c-muted" style="padding:16px">Aucun incident</td></tr>{% endfor %}
+      </tbody></table></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,391 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}QUANTIS CI TELECOM{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --bordeaux:      #7d1128;
+      --bordeaux-mid:  #9b1a35;
+      --bordeaux-lt:   #c0213f;
+      --bordeaux-pale: #f9e8ec;
+      --bg:            #f0f2f5;
+      --surface:       #ffffff;
+      --border:        #dde1e8;
+      --border-str:    #c8cdd8;
+      --text:          #1a1d27;
+      --text-sec:      #4a5068;
+      --text-muted:    #8b92ad;
+      --text-faint:    #b0b7cc;
+      --sidebar-bg:    #1c2035;
+      --sidebar-text:  #c8cdd8;
+      --success:       #0f9b6e;
+      --success-bg:    #e8f7f2;
+      --warning:       #d97706;
+      --warning-bg:    #fef3e2;
+      --danger:        #dc2626;
+      --danger-bg:     #fde8e8;
+      --info:          #2563eb;
+      --info-bg:       #eff4ff;
+      --sidebar-w:     256px;
+      --topbar-h:      60px;
+      --r:             10px;
+      --r-lg:          14px;
+      --sh:            0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
+      --sh-md:         0 4px 12px rgba(0,0,0,.08);
+      --ease:          all .18s cubic-bezier(.4,0,.2,1);
+    }
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:'DM Sans',sans-serif;font-size:14px;background:var(--bg);color:var(--text);display:flex;min-height:100vh;-webkit-font-smoothing:antialiased}
+    a{text-decoration:none;color:inherit}
+
+    /* ── SIDEBAR ── */
+    .sidebar{width:var(--sidebar-w);background:var(--sidebar-bg);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:200;overflow:hidden}
+    .sidebar::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:linear-gradient(180deg,var(--bordeaux-lt),#1c2035);z-index:2}
+    .sb-logo{padding:18px 18px 14px 22px;border-bottom:1px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:11px;flex-shrink:0;position:relative;z-index:3}
+    .sb-logo-icon{width:44px;height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+    .sb-logo-t1{font-family:'Syne',sans-serif;font-size:13.5px;font-weight:800;color:#fff;letter-spacing:.3px;line-height:1}
+    .sb-logo-t2{font-size:9px;color:rgba(255,255,255,.3);letter-spacing:2px;text-transform:uppercase;margin-top:2px}
+    .sb-badge{margin:9px 14px;background:rgba(125,17,40,.18);border:1px solid rgba(125,17,40,.3);border-radius:5px;padding:5px 10px;font-size:9px;color:rgba(192,33,63,.9);letter-spacing:1.5px;text-transform:uppercase;text-align:center;font-weight:700}
+    .sb-scroll{overflow-y:auto;flex:1;padding-bottom:8px}
+    .sb-group-label{font-size:9.5px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:rgba(255,255,255,.22);padding:10px 18px 3px}
+    .sb-item{display:flex;align-items:center;gap:10px;padding:8px 18px;color:var(--sidebar-text);font-size:13px;cursor:pointer;border-left:2px solid transparent;transition:var(--ease);position:relative}
+    .sb-item:hover{background:rgba(255,255,255,.05);color:#fff}
+    .sb-item.active{background:rgba(125,17,40,.15);color:#fff;border-left-color:var(--bordeaux-lt);font-weight:500}
+    .sb-item i{width:16px;text-align:center;font-size:13px;flex-shrink:0;color:rgba(255,255,255,.38)}
+    .sb-item.active i,.sb-item:hover i{color:var(--bordeaux-lt)}
+    .sb-badge2{margin-left:auto;background:var(--bordeaux);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:20px}
+    .sb-footer{border-top:1px solid rgba(255,255,255,.06);padding:12px 14px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+    .sb-ava{width:30px;height:30px;background:linear-gradient(135deg,var(--bordeaux),#2c0a14);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
+    .sb-uname{font-size:12px;font-weight:600;color:#fff}
+    .sb-urole{font-size:10px;color:rgba(255,255,255,.32)}
+
+    /* ── MAIN ── */
+    .main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column}
+    .topbar{height:var(--topbar-h);background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:12px;position:sticky;top:0;z-index:100;box-shadow:var(--sh)}
+    .tb-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;flex:1;color:var(--text)}
+    .tb-title em{color:var(--bordeaux);font-style:normal}
+    .tb-search{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:0 12px;width:250px}
+    .tb-search input{background:none;border:none;outline:none;font-size:13px;color:var(--text);padding:7px 0;flex:1;font-family:'DM Sans',sans-serif}
+    .tb-search input::placeholder{color:var(--text-faint)}
+    .tb-btn{width:33px;height:33px;border-radius:var(--r);border:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-muted);font-size:13px;transition:var(--ease);position:relative}
+    .tb-btn:hover{background:var(--bg);color:var(--text)}
+    .notif-pip{position:absolute;top:4px;right:4px;width:7px;height:7px;background:var(--bordeaux-lt);border-radius:50%;border:1.5px solid #fff}
+    .online-pill{display:flex;align-items:center;gap:5px;background:var(--success-bg);border:1px solid rgba(15,155,110,.2);border-radius:20px;padding:4px 10px;font-size:11px;font-weight:600;color:var(--success)}
+    .online-dot{width:6px;height:6px;border-radius:50%;background:var(--success);animation:pulse 2s infinite}
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+
+    /* ── CONTENT ── */
+    .content{padding:22px;flex:1}
+    .page-fade{animation:fadeUp .25s ease}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+    /* ── PAGE HEADER ── */
+    .ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+    .ph-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--text);margin-bottom:3px}
+    .ph-sub{font-size:13px;color:var(--text-muted)}
+
+    /* ── BUTTONS ── */
+    .btn{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border-radius:var(--r);font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;transition:var(--ease);text-decoration:none;white-space:nowrap}
+    .btn-primary{background:var(--bordeaux);color:#fff}
+    .btn-primary:hover{background:var(--bordeaux-mid);box-shadow:0 4px 14px rgba(125,17,40,.28)}
+    .btn-secondary{background:var(--surface);color:var(--text-sec);border:1px solid var(--border)}
+    .btn-secondary:hover{background:var(--bg);border-color:var(--border-str);color:var(--text)}
+    .btn-ghost{background:transparent;color:var(--text-muted);border:1px solid transparent}
+    .btn-ghost:hover{background:var(--bg);color:var(--text)}
+    .btn-sm{padding:5px 12px;font-size:12px}
+    .btn-xs{padding:3px 9px;font-size:11px;border-radius:6px}
+    .btn-danger{background:var(--danger-bg);color:var(--danger);border:1px solid rgba(220,38,38,.2)}
+    .btn-danger:hover{background:var(--danger);color:#fff}
+    .btn-success{background:var(--success-bg);color:var(--success);border:1px solid rgba(15,155,110,.2)}
+    .btn-success:hover{background:var(--success);color:#fff}
+
+    /* ── CARD ── */
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh);overflow:hidden}
+    .card-header{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;border-bottom:1px solid var(--border)}
+    .card-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px}
+    .card-title i{color:var(--bordeaux);font-size:13px}
+    .card-body{padding:18px}
+    .card-body.p0{padding:0}
+    .card-footer{padding:12px 18px;border-top:1px solid var(--border);background:var(--bg);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+    /* ── KPI ── */
+    .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+    .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:17px 19px;box-shadow:var(--sh);position:relative;overflow:hidden;transition:var(--ease)}
+    .kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--kpi-c,var(--bordeaux));border-radius:3px 3px 0 0}
+    .kpi:hover{box-shadow:var(--sh-md);transform:translateY(-1px)}
+    .kpi-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:11px}
+    .kpi-label{font-size:10.5px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--text-muted)}
+    .kpi-icon{width:33px;height:33px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;background:var(--kpi-bg,var(--bordeaux-pale));color:var(--kpi-c,var(--bordeaux))}
+    .kpi-value{font-family:'Syne',sans-serif;font-size:25px;font-weight:800;color:var(--text);letter-spacing:-.5px;margin-bottom:3px}
+    .kpi-sub{font-size:11.5px;display:flex;align-items:center;gap:4px;color:var(--text-muted)}
+    .kpi-sub.up{color:var(--success)} .kpi-sub.down{color:var(--danger)}
+
+    /* ── TABLE ── */
+    .table-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse}
+    th{font-size:10.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-muted);padding:9px 15px;text-align:left;background:#f7f8fc;border-bottom:1px solid var(--border)}
+    td{padding:11px 15px;font-size:13px;color:var(--text-sec);border-bottom:1px solid var(--border);vertical-align:middle}
+    tr:last-child td{border-bottom:none}
+    tr:hover td{background:rgba(125,17,40,.018)}
+    td.fw{font-weight:600;color:var(--text)}
+    td.ref{color:var(--bordeaux);font-weight:700;font-size:11.5px}
+
+    /* ── BADGES ── */
+    .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+    .badge::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor}
+    .b-success{background:var(--success-bg);color:var(--success)}
+    .b-warning{background:var(--warning-bg);color:var(--warning)}
+    .b-danger{background:var(--danger-bg);color:var(--danger)}
+    .b-info{background:var(--info-bg);color:var(--info)}
+    .b-gray{background:#f0f2f5;color:var(--text-muted)}
+    .b-bordeaux{background:var(--bordeaux-pale);color:var(--bordeaux)}
+
+    /* ── FORMS ── */
+    .form-group{margin-bottom:14px}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .form-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+    label{display:block;font-size:11px;font-weight:600;color:var(--text-sec);margin-bottom:5px;text-transform:uppercase;letter-spacing:.3px}
+    input,select,textarea{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:9px 12px;font-size:13.5px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none;transition:var(--ease)}
+    input:focus,select:focus,textarea:focus{border-color:var(--bordeaux);box-shadow:0 0 0 3px rgba(125,17,40,.1)}
+    textarea{resize:vertical;min-height:80px}
+    .form-section{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:var(--bordeaux);text-transform:uppercase;letter-spacing:.8px;padding-bottom:8px;border-bottom:1px solid var(--bordeaux-pale);margin:16px 0 13px}
+    .field-hint{display:block;font-size:10px;color:var(--text-muted);font-weight:400;text-transform:none;letter-spacing:0;margin-top:2px}
+    .req{color:var(--bordeaux);font-weight:700}
+
+    /* ── ALERTS ── */
+    .alert{display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border-radius:var(--r);font-size:13px;margin-bottom:14px}
+    .alert-info{background:var(--info-bg);border:1px solid rgba(37,99,235,.15);color:var(--info)}
+    .alert-success{background:var(--success-bg);border:1px solid rgba(15,155,110,.15);color:var(--success)}
+    .alert-warning{background:var(--warning-bg);border:1px solid rgba(217,119,6,.15);color:var(--warning)}
+    .alert-danger{background:var(--danger-bg);border:1px solid rgba(220,38,38,.15);color:var(--danger)}
+
+    /* ── MISC ── */
+    .divider{height:1px;background:var(--border);margin:14px 0}
+    .stat-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+    .stat-row:last-child{border-bottom:none}
+    .stat-row .sl{color:var(--text-muted)} .stat-row .sv{font-weight:600;color:var(--text)}
+    .pbar{height:5px;background:#e8ebef;border-radius:10px;overflow:hidden;margin-top:6px}
+    .pbar .fill{height:100%;border-radius:10px;background:var(--fill,var(--bordeaux));transition:width .5s ease}
+    .ib{width:27px;height:27px;border-radius:7px;border:1px solid var(--border);background:var(--surface);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-muted);font-size:11px;transition:var(--ease)}
+    .ib:hover{background:var(--bg);color:var(--text)}
+    .ib.edit:hover{background:var(--info-bg);color:var(--info);border-color:rgba(37,99,235,.2)}
+    .ib.del:hover{background:var(--danger-bg);color:var(--danger);border-color:rgba(220,38,38,.2)}
+    .ib.ok:hover{background:var(--success-bg);color:var(--success);border-color:rgba(15,155,110,.2)}
+    .tabs{display:flex;gap:2px;background:#e8ebef;border-radius:9px;padding:3px;margin-bottom:17px;border:1px solid var(--border)}
+    .tab-btn{flex:1;padding:7px 11px;border-radius:7px;border:none;background:none;color:var(--text-muted);font-size:12.5px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:var(--ease)}
+    .tab-btn.active{background:var(--surface);color:var(--bordeaux);font-weight:600;box-shadow:var(--sh)}
+    .tab-pane{display:none} .tab-pane.active{display:block;animation:fadeUp .2s ease}
+    .empty{text-align:center;padding:40px 20px;color:var(--text-muted)}
+    .empty i{font-size:34px;margin-bottom:12px;display:block;color:var(--text-faint)}
+    .g2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+    .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:18px}
+    .g31{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:18px}
+    .g13{display:grid;grid-template-columns:1fr 2fr;gap:18px;margin-bottom:18px}
+    .c-success{color:var(--success)} .c-danger{color:var(--danger)} .c-warning{color:var(--warning)} .c-bordeaux{color:var(--bordeaux)} .c-muted{color:var(--text-muted)}
+    .fw6{font-weight:600} .fw7{font-weight:700} .fw8{font-weight:800}
+    .syne{font-family:'Syne',sans-serif}
+    .text-right{text-align:right} .text-center{text-align:center}
+    .gap8{display:flex;gap:8px;align-items:center}
+    .mb14{margin-bottom:14px} .mt14{margin-top:14px}
+
+    /* ── PAGINATION ── */
+    .pagination{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:16px;flex-wrap:wrap}
+    .page-info{font-size:12.5px;color:var(--text-muted);margin-right:8px}
+
+    /* ── TOAST ── */
+    .toast-container{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+    .toast{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 16px;box-shadow:var(--sh-md);font-size:13px;display:flex;align-items:center;gap:10px;min-width:280px;animation:fadeUp .3s ease}
+    .toast.success{border-left:3px solid var(--success);color:var(--success)}
+    .toast.danger{border-left:3px solid var(--danger);color:var(--danger)}
+    .toast.warning{border-left:3px solid var(--warning);color:var(--warning)}
+    .toast.info{border-left:3px solid var(--info);color:var(--info)}
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:900px){
+      :root{--sidebar-w:0px}
+      .sidebar{transform:translateX(-256px);width:256px}
+      .sidebar.open{transform:translateX(0);box-shadow:0 0 40px rgba(0,0,0,.2)}
+      .main{margin-left:0}
+      .mob-show{display:flex!important}
+      .kpi-grid{grid-template-columns:repeat(2,1fr)}
+      .g2,.g3,.g31,.g13,.form-row,.form-row3{grid-template-columns:1fr}
+      .tb-search{display:none}
+      .content{padding:14px}
+    }
+    @media(max-width:500px){.kpi-grid{grid-template-columns:1fr}}
+
+    {% block extra_css %}{% endblock %}
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-logo" style="padding:14px 16px">
+    <img src="{% static 'img/quantis_logo.jpeg' %}"
+         alt="Quantis Serenae Group"
+         style="width:150px;height:auto;object-fit:contain">
+  </div>
+
+  <div class="sb-scroll">
+    <div class="sb-group-label">Principal</div>
+    <a href="{% url 'web:dashboard' %}" class="sb-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+      <i class="fa-solid fa-gauge-high"></i> Vue d'ensemble
+    </a>
+
+    {% if request.user.role != 'client' %}<div class="sb-group-label">Commercial</div>
+    <a href="{% url 'web:client-list' %}" class="sb-item {% if 'client' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-users"></i> Clients
+      <span class="sb-badge2">{{ total_clients_nav|default:'' }}</span>
+    </a>
+    <a href="{% url 'web:prospect-list' %}" class="sb-item {% if 'prospect' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-user-plus"></i> Prospects
+    </a>
+    <a href="{% url 'web:offre-list' %}" class="sb-item {% if 'offre' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-tags"></i> Offres & Tarifs
+    </a>
+    <a href="{% url 'web:client-account-create' %}" class="sb-item {% if 'client-account' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-user-lock"></i> Comptes clients
+    </a>
+
+    {% endif %}
+
+    {% if request.user.role == 'client' %}
+    <div class="sb-group-label">Portail Client</div>
+    <a href="{% url 'web:client-portal' %}" class="sb-item {% if request.resolver_match.url_name == 'client-portal' %}active{% endif %}">
+      <i class="fa-solid fa-house"></i> Mon espace
+    </a>
+    <a href="{% url 'web:facture-list' %}" class="sb-item {% if 'facture' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-file-invoice-dollar"></i> Mes factures
+    </a>
+    <a href="{% url 'web:incident-list' %}" class="sb-item {% if 'incident' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-triangle-exclamation"></i> Mes incidents
+    </a>
+    {% else %}
+    <div class="sb-group-label">Opérations</div>
+    <a href="{% url 'web:install-list' %}" class="sb-item {% if 'install' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-satellite"></i> Installations
+    </a>
+    <a href="{% url 'web:mission-list' %}" class="sb-item {% if 'mission' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-clipboard-list"></i> Ordres de Mission
+    </a>
+    <a href="{% url 'web:stock-dashboard' %}" class="sb-item {% if 'stock' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-boxes-stacked"></i> Stock Équipements
+    </a>
+    <a href="{% url 'web:incident-list' %}" class="sb-item {% if 'incident' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-triangle-exclamation"></i> Incidents
+      <span class="sb-badge2 danger">{{ nb_incidents_nav|default:'' }}</span>
+    </a>
+
+    <div class="sb-group-label">Finance</div>
+    <a href="{% url 'web:finance-dashboard' %}" class="sb-item {% if request.resolver_match.url_name == 'finance-dashboard' %}active{% endif %}">
+      <i class="fa-solid fa-chart-line"></i> Tableau de Bord
+    </a>
+    <a href="{% url 'web:facture-list' %}" class="sb-item {% if 'facture' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-file-invoice-dollar"></i> Facturation
+    </a>
+    <a href="{% url 'web:depense-list' %}" class="sb-item {% if 'depense' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-receipt"></i> Dépenses
+    </a>
+    <a href="{% url 'web:bc-list' %}" class="sb-item {% if 'bc' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-file-contract"></i> Bons de Commande
+    </a>
+    <a href="{% url 'web:ecriture-list' %}" class="sb-item {% if 'ecriture' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-book"></i> Écritures Comptables
+    </a>
+    <a href="{% url 'web:compte-resultat' %}" class="sb-item {% if 'resultat' in request.resolver_match.url_name or 'bilan' in request.resolver_match.url_name or 'balance' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-chart-pie"></i> États Financiers
+    </a>
+
+    {% endif %}
+
+    <div class="sb-group-label">Système</div>
+    <a href="/admin/" class="sb-item" {% if not request.user.is_staff %}style="display:none"{% endif %}>
+      <i class="fa-solid fa-shield-halved"></i> Administration
+    </a>
+    <a href="{% url 'web:profil' %}" class="sb-item {% if 'profil' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fa-solid fa-user-circle"></i> Mon Profil
+    </a>
+  </div>
+
+  <div class="sb-footer">
+    <div class="sb-ava">{{ request.user.first_name.0 }}{{ request.user.last_name.0 }}</div>
+    <div>
+      <div class="sb-uname">{{ request.user.full_name }}</div>
+      <div class="sb-urole">{{ request.user.get_role_display }}</div>
+    </div>
+    <a href="{% url 'web:logout' %}" style="margin-left:auto;color:rgba(255,255,255,.3);font-size:13px" title="Déconnexion">
+      <i class="fa-solid fa-right-from-bracket"></i>
+    </a>
+  </div>
+</aside>
+
+<!-- TOPBAR -->
+<div class="main">
+<header class="topbar">
+  <button class="tb-btn mob-show" style="display:none" onclick="document.getElementById('sidebar').classList.toggle('open')">
+    <i class="fa-solid fa-bars"></i>
+  </button>
+  <div class="tb-title">QUANTIS CI <em>TELECOM</em></div>
+  <div class="tb-search">
+    <i class="fa-solid fa-magnifying-glass" style="color:var(--text-faint);font-size:12px"></i>
+    <input type="text" placeholder="Rechercher client, facture…" id="globalSearch">
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <div class="online-pill"><div class="online-dot"></div> En ligne</div>
+    <a href="{% url 'web:notifications-list' %}" class="tb-btn" id="notifBtn" title="Notifications">
+      <i class="fa-solid fa-bell"></i>
+      {% if nb_notifs > 0 %}<div class="notif-pip"></div>{% endif %}
+    </a>
+    <div class="tb-btn" title="Base locale"><i class="fa-solid fa-database"></i></div>
+    <a href="{% url 'web:profil' %}" class="tb-btn" title="Mon profil">
+      <i class="fa-solid fa-user-circle"></i>
+    </a>
+  </div>
+</header>
+
+<div class="content page-fade">
+
+  {% if messages %}
+  <div class="toast-container" id="toastContainer">
+    {% for msg in messages %}
+    <div class="toast {{ msg.tags }}" id="toast{{ forloop.counter }}">
+      <i class="fa-solid {% if 'success' in msg.tags %}fa-check-circle{% elif 'danger' in msg.tags or 'error' in msg.tags %}fa-circle-xmark{% elif 'warning' in msg.tags %}fa-triangle-exclamation{% else %}fa-circle-info{% endif %}"></i>
+      {{ msg }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+</div>
+</div><!-- /main -->
+
+{% block extra_js %}{% endblock %}
+<script>
+// Auto-dismiss toasts
+document.querySelectorAll('.toast').forEach(t => setTimeout(() => t.remove(), 4500));
+
+// Notifications counter
+async function refreshNotifCount() {
+  try {
+    const r = await fetch('{% url "web:notifications-compteur" %}', {headers:{'X-Requested-With':'XMLHttpRequest'}});
+    const d = await r.json();
+    const pip = document.getElementById('notifBtn')?.querySelector('.notif-pip');
+    if (d.count > 0 && !pip) {
+      const p = document.createElement('div');
+      p.className = 'notif-pip';
+      document.getElementById('notifBtn')?.appendChild(p);
+    } else if (d.count === 0 && pip) pip.remove();
+  } catch {}
+}
+setInterval(refreshNotifCount, 30000);
+</script>
+</body>
+</html>

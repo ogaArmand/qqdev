@@ -1,0 +1,68 @@
+{% extends "web/base.html" %}
+{% block title %}{{ facture.reference }} — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+<div class="ph">
+  <div><div class="ph-title">{{ facture.reference }}</div>
+  <div class="ph-sub">{{ facture.libelle_periode }} — {{ facture.contrat.client.raison_sociale }}</div></div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:facture-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a>
+    <a href="{% url 'web:facture-print' pk=facture.pk %}" class="btn btn-secondary btn-sm" target="_blank"><i class="fa-solid fa-file-pdf"></i> PDF</a>
+    {% if facture.statut == 'emise' or facture.statut == 'en_retard' %}
+    <form method="post" action="{% url 'web:facture-payer' pk=facture.pk %}" style="display:inline">{% csrf_token %}
+      <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Marquer comme payée ?')"><i class="fa-solid fa-check"></i> Marquer payée</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+<div class="g13">
+  <div class="card">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-file-invoice"></i> Informations</div>
+      {% if facture.statut == 'payee' %}<span class="badge b-success">Payée</span>
+      {% elif facture.statut == 'en_retard' %}<span class="badge b-danger">En retard — {{ facture.jours_retard }}j</span>
+      {% elif facture.statut == 'emise' %}<span class="badge b-info">Émise</span>
+      {% else %}<span class="badge b-gray">{{ facture.get_statut_display }}</span>{% endif %}
+    </div>
+    <div class="card-body">
+      <div class="stat-row"><span class="sl">Référence</span><span class="sv fw7">{{ facture.reference }}</span></div>
+      <div class="stat-row"><span class="sl">Client</span><span class="sv fw6"><a href="{% url 'web:client-detail' pk=facture.contrat.client.pk %}">{{ facture.contrat.client.raison_sociale }}</a></span></div>
+      <div class="stat-row"><span class="sl">Offre / Service</span><span class="sv">{{ facture.offre_nom }}</span></div>
+      <div class="stat-row"><span class="sl">Période</span><span class="sv">{{ facture.libelle_periode }}</span></div>
+      <div class="stat-row"><span class="sl">Date d'émission</span><span class="sv">{{ facture.date_emission|date:"d/m/Y" }}</span></div>
+      <div class="stat-row"><span class="sl">Date d'échéance</span><span class="sv fw6 {% if facture.jours_retard > 0 %}c-danger{% endif %}">{{ facture.date_echeance|date:"d/m/Y" }}</span></div>
+      {% if facture.date_paiement %}<div class="stat-row"><span class="sl">Date paiement</span><span class="sv c-success fw6">{{ facture.date_paiement|date:"d/m/Y" }}</span></div>{% endif %}
+      <div class="stat-row"><span class="sl">Mode paiement</span><span class="sv">{{ facture.get_mode_paiement_display|default:"—" }}</span></div>
+      <div class="divider"></div>
+      <div class="stat-row"><span class="sl">Montant HT</span><span class="sv">{{ facture.montant_ht|floatformat:0 }} FCFA</span></div>
+      <div class="stat-row"><span class="sl">TVA {{ facture.taux_tva }}%</span><span class="sv">{{ facture.montant_tva|floatformat:0 }} FCFA</span></div>
+      <div class="stat-row"><span class="sl">Montant TTC</span><span class="sv fw8 syne" style="font-size:16px;color:var(--bordeaux)">{{ facture.montant_ttc|floatformat:0 }} FCFA</span></div>
+      {% if facture.ecriture %}<div class="stat-row"><span class="sl">Écriture comptable</span><span class="sv" style="font-size:12px">{{ facture.ecriture.numero }}</span></div>{% endif %}
+      {% if facture.genere_auto %}<div style="margin-top:10px"><span class="badge b-info"><i class="fa-solid fa-robot" style="font-size:9px"></i> Générée automatiquement</span></div>{% endif %}
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-building"></i> Facturé à</div></div>
+      <div class="card-body">
+        {% with c=facture.contrat.client %}
+        <div style="font-weight:700;font-size:14px;margin-bottom:8px">{{ c.raison_sociale }}</div>
+        <div style="font-size:13px;color:var(--text-sec);line-height:1.8">
+          {% if c.rccm %}RCCM : {{ c.rccm }}<br>{% endif %}
+          {% if c.ncc %}NCC : {{ c.ncc }}<br>{% endif %}
+          {{ c.nom_representant }}<br>
+          {{ c.tel_principal }}<br>
+          {{ c.email_pro }}<br>
+          {{ c.siege_quartier }} {{ c.siege_ville }}<br>
+          {% if c.boite_postale %}{{ c.boite_postale }}{% endif %}
+        </div>
+        {% endwith %}
+      </div>
+    </div>
+    {% if facture.notes %}
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-note-sticky"></i> Notes</div></div>
+      <div class="card-body"><p style="font-size:13px">{{ facture.notes }}</p></div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

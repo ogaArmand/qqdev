@@ -23,19 +23,13 @@
     <div class="form-group">
       <label><i class="fa-solid fa-location-dot" style="color:var(--bordeaux)"></i> GPS site d'installation</label>
       <div id="gps-bar" style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--bg-subtle,#f8f9fb);border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:13px">
-        <span id="gps-display" style="flex:1;color:var(--text-muted)">Cliquez sur la carte ou utilisez "Ma position"</span>
+        <span id="gps-display" style="flex:1;color:var(--text-muted)">Sélectionnez un client ou cliquez sur la carte</span>
         <button type="button" onclick="captureMyPosition()" class="btn btn-secondary btn-xs">
           <i class="fa-solid fa-location-crosshairs"></i> Ma position
         </button>
-        <button type="button" onclick="clearGps()" class="btn btn-ghost btn-xs" title="Effacer">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
       </div>
       <input type="hidden" name="gps_site" id="gpsSite" value="">
-      <div id="install-map" style="height:300px;border:1px solid var(--border);border-radius:10px;overflow:hidden"></div>
-      <small style="color:var(--text-muted);font-size:11px;margin-top:4px;display:block">
-        Cliquez sur la carte pour placer le point, ou glissez le marqueur. Les coordonnées sont enregistrées automatiquement.
-      </small>
+      <div id="install-map" style="height:260px;border:1px solid var(--border);border-radius:10px;overflow:hidden"></div>
     </div>
     <div class="form-group"><label>Instructions</label><textarea name="notes_tech" rows="3"></textarea></div>
   </div>
@@ -50,10 +44,9 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function(){
-  // ── Données clients ───────────────────────────────────────
   const payloadNode = document.getElementById('clients-install-data');
   const payload     = payloadNode ? JSON.parse(payloadNode.textContent) : [];
-  const byId        = {};
+  const byId = {};
   payload.forEach(item => { byId[item.id] = item; });
 
   const select       = document.getElementById('clientSelect');
@@ -62,9 +55,9 @@
   const adresseInput = document.getElementById('adresseSite');
   const gpsDisplay   = document.getElementById('gps-display');
 
-  // ── Carte Leaflet ─────────────────────────────────────────
+  // ── Carte Leaflet ──────────────────────────────────────────
   const ABJ = [5.3364, -4.0267];
-  const map  = L.map('install-map').setView(ABJ, 12);
+  const map = L.map('install-map').setView(ABJ, 12);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; <a href="https://openstreetmap.org">OpenStreetMap</a>'
   }).addTo(map);
@@ -98,56 +91,50 @@
 
   map.on('click', e => setMarker(e.latlng.lat, e.latlng.lng));
 
-  // ── Géolocalisation ───────────────────────────────────────
   window.captureMyPosition = function() {
-    if (!navigator.geolocation) {
-      alert('Géolocalisation non disponible.');
-      return;
-    }
+    if (!navigator.geolocation) { alert('Géolocalisation non disponible.'); return; }
     navigator.geolocation.getCurrentPosition(
       pos => setMarker(pos.coords.latitude, pos.coords.longitude),
       err => {
-        const msgs = {1: 'Permission refusée.', 2: 'Position indisponible.', 3: 'Délai dépassé.'};
-        alert(msgs[err.code] || 'Erreur de géolocalisation.');
+        const msgs = {1:'Permission refusée.',2:'Position indisponible.',3:'Délai dépassé.'};
+        alert(msgs[err.code] || 'Erreur géolocalisation.');
       },
       {enableHighAccuracy: true, timeout: 10000, maximumAge: 0}
     );
   };
 
-  window.clearGps = function() {
-    gpsInput.value = '';
-    if (gpsDisplay) gpsDisplay.textContent = 'Cliquez sur la carte ou utilisez "Ma position"';
-    if (marker) { map.removeLayer(marker); marker = null; }
-  };
-
-  // ── Auto-fill depuis client ───────────────────────────────
+  // ── Auto-fill depuis client ────────────────────────────────
   function fillFromClient() {
     const clientId = select ? select.value : '';
     const info     = byId[clientId];
     if (!info) {
       if (offreInput)   offreInput.value   = '';
       if (adresseInput) adresseInput.value = '';
+      if (gpsDisplay)   gpsDisplay.textContent = 'Sélectionnez un client ou cliquez sur la carte';
       return;
     }
-    if (offreInput)   offreInput.value   = info.offre_nom   || '';
-    if (adresseInput) adresseInput.value = info.adresse_site || '';
 
-    // Placer le marqueur sur la carte
+    // Offre — depuis offre_nom (pré-calculé côté vue)
+    if (offreInput) offreInput.value = info.offre_nom || '';
+
+    // Adresse
+    if (adresseInput && info.adresse_site) adresseInput.value = info.adresse_site;
+
+    // GPS — depuis lat/lng séparés (plus précis)
     const lat = parseFloat(info.gps_lat);
     const lng = parseFloat(info.gps_lng);
     if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
       setMarker(lat, lng);
     } else if (info.gps_site && info.gps_site.includes(',')) {
       const parts = info.gps_site.split(',').map(Number);
-      if (!isNaN(parts[0]) && !isNaN(parts[1])) {
-        setMarker(parts[0], parts[1]);
-      }
+      if (!isNaN(parts[0]) && !isNaN(parts[1])) setMarker(parts[0], parts[1]);
     }
   }
 
   if (select) {
     select.addEventListener('change', fillFromClient);
-    fillFromClient();
+    // Si client déjà sélectionné (ex: retour après erreur)
+    if (select.value) fillFromClient();
   }
 })();
 </script>

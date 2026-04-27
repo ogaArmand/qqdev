@@ -9,16 +9,34 @@ from .models import Client, EquipementClient, AutreEquipement, ContratClient, \
     SiteInstallation, AvenantContrat, EchangeClient
 from .access import get_client_for_user, ensure_user_can_access_client, \
     restrict_clients_queryset_for_user
+from apps.accounts.permissions import check_permission, can
+restrict_clients_queryset_for_user
 
 
 # ══════════════════════════════════════════════
 # CLIENTS
 # ══════════════════════════════════════════════
 
+
+CLIENTS_PATCHES = {
+    'ClientListView.get':      ("check_permission(request.user, 'clients', 'read')", ),
+    'ClientCreateView.get':    ("check_permission(request.user, 'clients', 'write')", ),
+    'ClientCreateView.post':   ("check_permission(request.user, 'clients', 'write')", ),
+    'ClientDetailView.get':    ("check_permission(request.user, 'clients', 'read')", ),
+    'ClientUpdateView.get':    ("check_permission(request.user, 'clients', 'write')", ),
+    'ClientUpdateView.post':   ("check_permission(request.user, 'clients', 'write')", ),
+    'ContratCreateView.get':   ("check_permission(request.user, 'contrats', 'write')", ),
+    'ContratCreateView.post':  ("check_permission(request.user, 'contrats', 'write')", ),
+    'AvenantContratCreateView.post': ("check_permission(request.user, 'contrats', 'write')", ),
+    'SiteInstallationCreateView.post': ("check_permission(request.user, 'clients', 'write')", ),
+    'EchangeClientCreateView.post': ("check_permission(request.user, 'clients', 'read')", ),
+}
+
 class ClientListView(LoginRequiredMixin, View):
     template_name = 'web/clients/list.html'
 
     def get(self, request):
+        check_permission(request.user, 'clients', 'read')
         qs = restrict_clients_queryset_for_user(
             request.user,
             Client.objects.select_related('commercial').all()
@@ -61,9 +79,11 @@ class ClientCreateView(LoginRequiredMixin, View):
     template_name = 'web/clients/form.html'
 
     def get(self, request):
+        check_permission(request.user, 'clients', 'write')
         return render(request, self.template_name, self._context())
 
     def post(self, request):
+        check_permission(request.user, 'clients', 'write')
         try:
             client = self._save_client(request)
             messages.success(request, f"Client {client.reference} enregistré avec succès.")
@@ -224,6 +244,7 @@ class ClientDetailView(LoginRequiredMixin, View):
     template_name = 'web/clients/detail.html'
 
     def get(self, request, pk):
+        check_permission(request.user, 'clients', 'read')
         client = get_object_or_404(
             Client.objects.select_related('equipement', 'commercial', 'created_by'),
             pk=pk
@@ -253,6 +274,7 @@ class ClientUpdateView(LoginRequiredMixin, View):
     template_name = 'web/clients/form.html'
 
     def get(self, request, pk):
+        check_permission(request.user, 'clients', 'write')
         client = get_object_or_404(Client, pk=pk)
         ensure_user_can_access_client(request.user, client)
         from apps.offres.models import Offre
@@ -271,6 +293,7 @@ class ClientUpdateView(LoginRequiredMixin, View):
         })
 
     def post(self, request, pk):
+        check_permission(request.user, 'clients', 'write')
         from decimal import Decimal
         from django.utils.dateparse import parse_date
         from apps.offres.models import Offre
@@ -377,6 +400,7 @@ class ContratCreateView(LoginRequiredMixin, View):
     template_name = 'web/clients/contrat_form.html'
 
     def get(self, request, pk):
+        check_permission(request.user, 'contrats', 'write')
         client = get_object_or_404(Client, pk=pk)
         ensure_user_can_access_client(request.user, client)
         from apps.offres.models import Offre
@@ -389,6 +413,7 @@ class ContratCreateView(LoginRequiredMixin, View):
         })
 
     def post(self, request, pk):
+        check_permission(request.user, 'contrats', 'write')
         from decimal import Decimal
         from django.utils.dateparse import parse_date
         from apps.offres.models import Offre
@@ -439,6 +464,7 @@ class AvenantContratCreateView(LoginRequiredMixin, View):
         return render(request, 'web/clients/avenant_form.html', {'contrat': contrat})
 
     def post(self, request, pk):
+        check_permission(request.user, 'contrats', 'write')
         from django.utils.dateparse import parse_date
         from decimal import Decimal
         contrat = get_object_or_404(ContratClient, pk=pk)
@@ -485,6 +511,7 @@ class SiteInstallationCreateView(LoginRequiredMixin, View):
         return render(request, 'web/clients/site_form.html', {'client': client})
 
     def post(self, request, pk):
+        check_permission(request.user, 'clients', 'write')
         from decimal import Decimal
         client = get_object_or_404(Client, pk=pk)
         ensure_user_can_access_client(request.user, client)
@@ -514,6 +541,7 @@ class SiteInstallationCreateView(LoginRequiredMixin, View):
 
 class EchangeClientCreateView(LoginRequiredMixin, View):
     def post(self, request, pk):
+        check_permission(request.user, 'clients', 'read')
         client = get_object_or_404(Client, pk=pk)
         ensure_user_can_access_client(request.user, client)
         if request.user.role == 'client':

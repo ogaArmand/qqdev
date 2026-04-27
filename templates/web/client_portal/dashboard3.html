@@ -1,0 +1,472 @@
+{% extends "web/base.html" %}
+{% block title %}Mon espace client — QUANTIS CI TELECOM{% endblock %}
+
+{% block content %}
+<div class="ph">
+  <div>
+    <div class="ph-title">
+      {% if portal_client %}{{ portal_client.raison_sociale }}{% else %}Mon espace client{% endif %}
+    </div>
+    <div class="ph-sub">Portail client — Serenae Group</div>
+  </div>
+  <a href="{% url 'web:incident-create' %}" class="btn btn-primary btn-sm">
+    <i class="fa-solid fa-plus"></i> Signaler un incident
+  </a>
+</div>
+
+{% if client_not_linked %}
+<div class="card">
+  <div class="card-body">
+    <div class="alert alert-warning">
+      <i class="fa-solid fa-link-slash"></i>
+      <div>Aucun client n'est lié à votre compte. Contactez votre gestionnaire QUANTIS CI TELECOM.</div>
+    </div>
+  </div>
+</div>
+
+{% else %}
+
+<!-- ══ KPIs en tête ══ -->
+<div class="kpi-grid" style="margin-bottom:16px">
+  <div class="kpi" style="--kpi-c:#0f9b6e;--kpi-bg:#e8f7f2">
+    <div class="kpi-top">
+      <div class="kpi-label">Total facturé</div>
+      <div class="kpi-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+    </div>
+    <div class="kpi-value" style="font-size:18px">{{ total_facture|floatformat:0 }}</div>
+    <div class="kpi-sub">FCFA TTC</div>
+  </div>
+  <div class="kpi" style="--kpi-c:#2563eb;--kpi-bg:#eff4ff">
+    <div class="kpi-top">
+      <div class="kpi-label">Déjà payé</div>
+      <div class="kpi-icon"><i class="fa-solid fa-check-circle"></i></div>
+    </div>
+    <div class="kpi-value" style="font-size:18px">{{ total_encaisse|floatformat:0 }}</div>
+    <div class="kpi-sub">FCFA TTC</div>
+  </div>
+  <div class="kpi" style="--kpi-c:{% if solde_du > 0 %}#dc2626{% else %}#0f9b6e{% endif %};--kpi-bg:{% if solde_du > 0 %}#fde8e8{% else %}#e8f7f2{% endif %}">
+    <div class="kpi-top">
+      <div class="kpi-label">Solde restant dû</div>
+      <div class="kpi-icon"><i class="fa-solid fa-hourglass-half"></i></div>
+    </div>
+    <div class="kpi-value" style="font-size:18px">{{ solde_du|floatformat:0 }}</div>
+    <div class="kpi-sub">FCFA TTC</div>
+  </div>
+  <div class="kpi" style="--kpi-c:{% if incidents_ouverts > 0 %}#f59e0b{% else %}#8b92ad{% endif %};--kpi-bg:#f5f5fa">
+    <div class="kpi-top">
+      <div class="kpi-label">Incidents ouverts</div>
+      <div class="kpi-icon"><i class="fa-solid fa-ticket"></i></div>
+    </div>
+    <div class="kpi-value" style="font-size:18px">{{ incidents_ouverts }}</div>
+    <div class="kpi-sub">ticket(s) en cours</div>
+  </div>
+</div>
+
+<!-- ══ Navigation par onglets ══ -->
+<div style="display:flex;gap:4px;border-bottom:2px solid var(--border);margin-bottom:16px;overflow-x:auto">
+  <button onclick="showTab('contrat')"       id="btn-contrat"       class="tab-btn active" style="padding:10px 16px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:600;color:var(--text-muted);border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:all .15s"><i class="fa-solid fa-file-contract"></i> Offre & Contrat</button>
+  <button onclick="showTab('factures')"      id="btn-factures"      class="tab-btn" style="padding:10px 16px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:600;color:var(--text-muted);border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:all .15s"><i class="fa-solid fa-file-invoice-dollar"></i> Factures {% if nb_retard %}<span class="badge b-danger" style="font-size:10px">{{ nb_retard }}</span>{% endif %}</button>
+  <button onclick="showTab('incidents')"     id="btn-incidents"     class="tab-btn" style="padding:10px 16px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:600;color:var(--text-muted);border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:all .15s"><i class="fa-solid fa-ticket"></i> Incidents {% if incidents_ouverts %}<span class="badge b-warning" style="font-size:10px">{{ incidents_ouverts }}</span>{% endif %}</button>
+  <button onclick="showTab('installations')" id="btn-installations" class="tab-btn" style="padding:10px 16px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:600;color:var(--text-muted);border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:all .15s"><i class="fa-solid fa-satellite"></i> Installations & Équipements</button>
+</div>
+
+<!-- ══ ONGLET : Mon offre & contrat ══ -->
+<div id="tab-contrat" class="portal-tab">
+  <div class="g31">
+    <div style="display:flex;flex-direction:column;gap:14px">
+
+      {% if offre %}
+      <div class="card">
+        <div class="card-header"><div class="card-title"><i class="fa-solid fa-tags"></i> Mon offre</div></div>
+        <div class="card-body">
+          <div style="font-size:20px;font-weight:800;color:var(--bordeaux);margin-bottom:12px">{{ offre.nom }}</div>
+          {% if offre.description %}<p style="font-size:13px;color:var(--text-muted);margin-bottom:14px">{{ offre.description }}</p>{% endif %}
+          <div class="stat-row"><span class="sl">Débit descendant</span><span class="sv fw6">{{ offre.debit_dl }} Mbps</span></div>
+          <div class="stat-row"><span class="sl">Débit montant</span><span class="sv fw6">{{ offre.debit_ul }} Mbps</span></div>
+          {% if offre.engagement_mois %}<div class="stat-row"><span class="sl">Engagement</span><span class="sv">{{ offre.engagement_mois }} mois</span></div>{% endif %}
+          {% if offre.sla_disponibilite %}<div class="stat-row"><span class="sl">SLA disponibilité</span><span class="sv fw6 c-success">{{ offre.sla_disponibilite }}%</span></div>{% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% for contrat in contrats %}
+      <div class="card" style="border-left:3px solid {% if contrat.statut == 'actif' %}var(--success){% elif contrat.statut == 'suspendu' %}var(--warning){% else %}var(--border){% endif %}">
+        <div class="card-header">
+          <div class="card-title"><i class="fa-solid fa-file-contract"></i> {{ contrat.reference }}</div>
+          <span class="badge {% if contrat.statut == 'actif' %}b-success{% elif contrat.statut == 'suspendu' %}b-warning{% elif contrat.statut == 'resilie' %}b-danger{% else %}b-muted{% endif %}">
+            {{ contrat.get_statut_display }}
+          </span>
+        </div>
+        <div class="card-body">
+          <div class="stat-row"><span class="sl">Offre souscrite</span><span class="sv fw6">{{ contrat.offre_nom }}</span></div>
+          <div class="stat-row"><span class="sl">Montant HT mensuel</span><span class="sv fw6">{{ contrat.montant_ht|floatformat:0 }} FCFA</span></div>
+          <div class="stat-row"><span class="sl">Montant TTC mensuel</span><span class="sv fw6">{{ contrat.montant_ttc|floatformat:0 }} FCFA</span></div>
+          <div class="stat-row"><span class="sl">Fréquence de facturation</span><span class="sv">{{ contrat.get_frequence_facturation_display }}</span></div>
+          <div class="stat-row"><span class="sl">Date de début</span><span class="sv">{{ contrat.date_debut|date:"d/m/Y" }}</span></div>
+          {% if contrat.date_fin %}<div class="stat-row"><span class="sl">Date de fin</span><span class="sv">{{ contrat.date_fin|date:"d/m/Y" }}</span></div>{% endif %}
+          {% if contrat.statut == 'actif' %}
+          <div class="stat-row"><span class="sl">Prochaine facture</span><span class="sv fw6" style="color:var(--bordeaux)">{{ contrat.prochaine_facture|date:"d/m/Y"|default:"—" }}</span></div>
+          {% endif %}
+          <div class="stat-row"><span class="sl">Mode de paiement</span><span class="sv">{{ contrat.get_mode_paiement_display }}</span></div>
+
+          <!-- Avenants -->
+          {% if contrat.avenants.exists %}
+          <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px">
+            <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px">Avenants</div>
+            {% for av in contrat.avenants.all %}
+            <div style="background:var(--bg-subtle);border-radius:8px;padding:8px 12px;margin-bottom:6px;font-size:12px">
+              <div class="fw6">{{ av.reference }} — {{ av.titre }}</div>
+              <div class="c-muted">En vigueur le {{ av.date_effet|date:"d/m/Y" }} —
+                <span class="badge {% if av.statut == 'signe' %}b-success{% else %}b-muted{% endif %}" style="font-size:10px">{{ av.get_statut_display }}</span>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <div class="card"><div class="card-body c-muted">Aucun contrat enregistré.</div></div>
+      {% endfor %}
+    </div>
+
+    <!-- Colonne latérale : infos client -->
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="card-header"><div class="card-title"><i class="fa-solid fa-building"></i> Mes informations</div></div>
+        <div class="card-body">
+          <div class="stat-row"><span class="sl">Référence</span><span class="sv ref">{{ portal_client.reference }}</span></div>
+          <div class="stat-row"><span class="sl">Raison sociale</span><span class="sv fw6">{{ portal_client.raison_sociale }}</span></div>
+          <div class="stat-row"><span class="sl">Représentant</span><span class="sv">{{ portal_client.nom_representant }}</span></div>
+          <div class="stat-row"><span class="sl">Email</span><span class="sv"><a href="mailto:{{ portal_client.email_pro }}" style="color:inherit">{{ portal_client.email_pro }}</a></span></div>
+          <div class="stat-row"><span class="sl">Téléphone</span><span class="sv">{{ portal_client.tel_principal }}</span></div>
+          <div class="stat-row"><span class="sl">Ville siège</span><span class="sv">{{ portal_client.siege_ville }}</span></div>
+          {% if portal_client.rccm %}<div class="stat-row"><span class="sl">RCCM</span><span class="sv">{{ portal_client.rccm }}</span></div>{% endif %}
+          {% if portal_client.ncc %}<div class="stat-row"><span class="sl">N° Contribuable</span><span class="sv">{{ portal_client.ncc }}</span></div>{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ONGLET : Mes factures ══ -->
+<div id="tab-factures" class="portal-tab" style="display:none">
+
+  {% if nb_retard %}
+  <div class="alert" style="border:1px solid var(--danger);background:#fde8e8;border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:12px;margin-bottom:14px">
+    <i class="fa-solid fa-triangle-exclamation" style="color:var(--danger);font-size:18px"></i>
+    <div>
+      <strong>{{ nb_retard }} facture(s) en retard de paiement.</strong>
+      Veuillez régulariser votre situation au plus vite pour éviter la suspension du service.
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><i class="fa-solid fa-file-invoice-dollar"></i> Mes factures</div>
+      <span style="font-size:12px;color:var(--text-muted)">{{ factures|length }} facture(s)</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Référence</th>
+            <th>Période</th>
+            <th>Offre</th>
+            <th class="text-right">Montant HT</th>
+            <th class="text-right">Montant TTC</th>
+            <th>Échéance</th>
+            <th>Statut</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for fac in factures %}
+          <tr>
+            <td class="ref"><a href="{% url 'web:facture-detail' pk=fac.pk %}">{{ fac.reference }}</a></td>
+            <td style="font-size:12px">{{ fac.libelle_periode }}</td>
+            <td style="font-size:12px">{{ fac.offre_nom|truncatechars:20 }}</td>
+            <td class="text-right" style="font-size:12px">{{ fac.montant_ht|floatformat:0 }}</td>
+            <td class="text-right fw6">{{ fac.montant_ttc|floatformat:0 }} FCFA</td>
+            <td style="font-size:12px;color:{% if fac.statut == 'en_retard' %}var(--danger){% else %}inherit{% endif %}">
+              {{ fac.date_echeance|date:"d/m/Y" }}
+              {% if fac.jours_retard %}<span class="badge b-danger" style="font-size:10px">{{ fac.jours_retard }}j</span>{% endif %}
+            </td>
+            <td>
+              <span class="badge {% if fac.statut == 'payee' %}b-success{% elif fac.statut == 'en_retard' %}b-danger{% elif fac.statut == 'emise' %}b-primary{% else %}b-muted{% endif %}">
+                {{ fac.get_statut_display }}
+              </span>
+            </td>
+            <td>
+              <a href="{% url 'web:facture-print' pk=fac.pk %}" class="ib" title="Télécharger PDF" target="_blank">
+                <i class="fa-solid fa-file-pdf" style="color:var(--danger);font-size:14px"></i>
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="8" class="empty" style="padding:24px;text-align:center">Aucune facture disponible pour le moment.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ONGLET : Mes incidents ══ -->
+<div id="tab-incidents" class="portal-tab" style="display:none">
+  <div style="display:flex;justify-content:flex-end;margin-bottom:10px">
+    <a href="{% url 'web:incident-create' %}" class="btn btn-primary btn-sm">
+      <i class="fa-solid fa-plus"></i> Signaler un nouvel incident
+    </a>
+  </div>
+
+  {% for inc in incidents %}
+  <div class="card" style="margin-bottom:12px;border-left:3px solid {% if inc.statut == 'resolu' or inc.statut == 'ferme' %}var(--success){% elif inc.priorite == 'critique' %}var(--danger){% elif inc.priorite == 'elevee' %}var(--warning){% else %}var(--border){% endif %}">
+    <div class="card-header" style="cursor:pointer" onclick="toggleIncident('{{ inc.pk }}')">
+      <div style="display:flex;align-items:center;gap:10px;flex:1">
+        <span class="ref" style="font-size:13px">{{ inc.reference }}</span>
+        <span class="fw6" style="font-size:13px">{{ inc.titre }}</span>
+        <span class="badge {% if inc.statut == 'nouveau' %}b-danger{% elif inc.statut in 'assigne,en_cours' %}b-warning{% elif inc.statut == 'en_attente' %}b-info{% else %}b-success{% endif %}" style="font-size:10px">
+          {{ inc.get_statut_display }}
+        </span>
+        {% if inc.priorite == 'critique' %}<span class="badge b-danger" style="font-size:10px">⚡ Critique</span>{% endif %}
+      </div>
+      <div style="font-size:11px;color:var(--text-muted)">
+        {{ inc.date_signalement|date:"d/m/Y H:i" }}
+        <i class="fa-solid fa-chevron-down" id="chevron-{{ inc.pk }}" style="margin-left:8px;transition:transform .2s"></i>
+      </div>
+    </div>
+
+    <div id="inc-body-{{ inc.pk }}" style="display:none">
+      <div class="card-body" style="border-top:1px solid var(--border)">
+        <div class="g2" style="margin-bottom:12px">
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:6px">DÉTAILS</div>
+            <div class="stat-row"><span class="sl">Type</span><span class="sv">{{ inc.get_type_incident_display }}</span></div>
+            <div class="stat-row"><span class="sl">Priorité</span><span class="sv">{{ inc.get_priorite_display }}</span></div>
+            {% if inc.technicien %}<div class="stat-row"><span class="sl">Technicien</span><span class="sv">{{ inc.technicien.full_name }}</span></div>{% endif %}
+            {% if inc.date_prise_charge %}<div class="stat-row"><span class="sl">Prise en charge</span><span class="sv">{{ inc.date_prise_charge|date:"d/m/Y H:i" }}</span></div>{% endif %}
+            {% if inc.date_resolution %}<div class="stat-row"><span class="sl">Résolu le</span><span class="sv c-success fw6">{{ inc.date_resolution|date:"d/m/Y H:i" }}</span></div>{% endif %}
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:6px">DESCRIPTION</div>
+            <p style="font-size:13px;color:var(--text-muted);line-height:1.5">{{ inc.description }}</p>
+            {% if inc.solution %}
+            <div style="margin-top:10px;padding:10px;background:#e8f7f2;border-radius:8px;font-size:12px">
+              <strong style="color:var(--success)"><i class="fa-solid fa-check-circle"></i> Solution appliquée :</strong><br>
+              {{ inc.solution }}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- ── Chat style WhatsApp ── -->
+        <div style="border-top:1px solid var(--border);padding-top:0;margin-top:0">
+          <div style="font-size:12px;font-weight:600;color:var(--text-muted);padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px">
+            <i class="fa-solid fa-comments" style="color:var(--bordeaux)"></i>
+            Suivi des échanges
+          </div>
+
+          <!-- Zone de chat scrollable -->
+          <div id="chat-{{ inc.pk }}" style="max-height:320px;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#f5f7fa">
+            {% for com in inc.commentaires.all %}
+            {% if not com.interne %}
+            {% if com.auteur == request.user %}
+            {# ── Message du CLIENT (à droite, bordeaux) ── #}
+            <div style="display:flex;justify-content:flex-end;gap:8px">
+              <div style="max-width:72%">
+                <div style="font-size:10px;color:var(--text-muted);text-align:right;margin-bottom:3px">
+                  Moi — {{ com.created_at|date:"d/m à H:i" }}
+                </div>
+                <div style="background:var(--bordeaux);color:white;padding:10px 14px;border-radius:18px 18px 4px 18px;font-size:13px;line-height:1.45;box-shadow:0 1px 3px rgba(0,0,0,.12)">
+                  {{ com.texte }}
+                </div>
+              </div>
+              <div style="width:28px;height:28px;border-radius:50%;background:var(--bordeaux);color:white;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;align-self:flex-end">
+                {{ request.user.first_name.0 }}
+              </div>
+            </div>
+            {% else %}
+            {# ── Message de l'AGENT (à gauche, gris) ── #}
+            <div style="display:flex;justify-content:flex-start;gap:8px">
+              <div style="width:28px;height:28px;border-radius:50%;background:#1e3a5f;color:white;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;align-self:flex-end">
+                {% if com.auteur %}{{ com.auteur.first_name.0 }}{% else %}Q{% endif %}
+              </div>
+              <div style="max-width:72%">
+                <div style="font-size:10px;color:var(--text-muted);margin-bottom:3px">
+                  {% if com.auteur %}{{ com.auteur.full_name }}{% else %}QUANTIS CI{% endif %} — {{ com.created_at|date:"d/m à H:i" }}
+                </div>
+                <div style="background:white;color:var(--text);padding:10px 14px;border-radius:18px 18px 18px 4px;font-size:13px;line-height:1.45;box-shadow:0 1px 3px rgba(0,0,0,.08);border:1px solid var(--border)">
+                  {{ com.texte }}
+                </div>
+              </div>
+            </div>
+            {% endif %}
+            {% endif %}
+            {% empty %}
+            <div style="text-align:center;color:var(--text-muted);font-size:12px;padding:20px">
+              Aucun échange pour le moment. Posez-nous vos questions ci-dessous.
+            </div>
+            {% endfor %}
+          </div>
+
+          <!-- Barre de saisie style messagerie -->
+          <form method="post" action="{% url 'web:incident-commenter' pk=inc.pk %}"
+                style="padding:10px 12px;border-top:1px solid var(--border);background:white;display:flex;gap:8px;align-items:flex-end;border-radius:0 0 10px 10px">
+            {% csrf_token %}
+            <textarea name="texte" rows="1" id="msg-{{ inc.pk }}"
+              placeholder="Écrivez votre message…"
+              onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.closest('form').submit()}"
+              style="flex:1;resize:none;border:1px solid var(--border);border-radius:20px;padding:8px 14px;font-size:13px;outline:none;max-height:100px;overflow-y:auto;line-height:1.4"></textarea>
+            <button type="submit"
+              style="width:38px;height:38px;border-radius:50%;background:var(--bordeaux);color:white;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity .15s"
+              onmouseover="this.style.opacity='.8'" onmouseout="this.style.opacity='1'"
+              title="Envoyer (Entrée)">
+              <i class="fa-solid fa-paper-plane" style="font-size:13px"></i>
+            </button>
+          </form>
+        </div>
+
+        <script>
+        // Auto-scroll vers le bas du chat
+        (function(){
+          var c = document.getElementById('chat-{{ inc.pk }}');
+          if(c) c.scrollTop = c.scrollHeight;
+        })();
+        </script>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="card">
+    <div class="empty" style="padding:40px;text-align:center">
+      <i class="fa-solid fa-check-circle" style="font-size:36px;color:var(--success);opacity:.5;display:block;margin-bottom:12px"></i>
+      <div style="font-weight:600">Aucun incident</div>
+      <div class="c-muted" style="font-size:13px">Tout fonctionne correctement. Signalez un problème si nécessaire.</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- ══ ONGLET : Mes installations ══ -->
+<div id="tab-installations" class="portal-tab" style="display:none">
+  <div class="g2">
+
+    <!-- Sites d'installation -->
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div style="font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em">
+        <i class="fa-solid fa-location-dot" style="color:var(--bordeaux)"></i> Sites d'installation
+      </div>
+      {% for site in sites %}
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            {{ site.nom }}
+            {% if site.principal %}<span class="badge b-primary" style="font-size:10px">Principal</span>{% endif %}
+          </div>
+          <span class="badge {% if site.statut == 'actif' %}b-success{% else %}b-muted{% endif %}" style="font-size:10px">{{ site.statut }}</span>
+        </div>
+        <div class="card-body">
+          <div class="stat-row"><span class="sl">Ville</span><span class="sv">{{ site.ville }}</span></div>
+          {% if site.quartier %}<div class="stat-row"><span class="sl">Quartier</span><span class="sv">{{ site.quartier }}</span></div>{% endif %}
+          {% if site.adresse %}<div class="stat-row"><span class="sl">Adresse</span><span class="sv">{{ site.adresse }}</span></div>{% endif %}
+          {% if site.gps_lat and site.gps_lng %}
+          <div class="stat-row">
+            <span class="sl">GPS</span>
+            <span class="sv" style="font-size:11px;font-family:monospace">{{ site.gps_lat }}, {{ site.gps_lng }}</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <div class="card"><div class="card-body c-muted" style="font-size:13px">Aucun site d'installation enregistré.</div></div>
+      {% endfor %}
+    </div>
+
+    <!-- Équipements + historique installations -->
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <!-- Équipements -->
+      {% if equipement %}
+      <div class="card">
+        <div class="card-header"><div class="card-title"><i class="fa-solid fa-satellite-dish"></i> Mon équipement</div></div>
+        <div class="card-body">
+          {% if equipement.modem_type %}<div class="stat-row"><span class="sl">Modem</span><span class="sv fw6">{{ equipement.get_modem_display_label }}</span></div>{% endif %}
+          {% if equipement.modem_modele %}<div class="stat-row"><span class="sl">Modèle</span><span class="sv">{{ equipement.modem_modele }}</span></div>{% endif %}
+          {% if equipement.modem_serial %}<div class="stat-row"><span class="sl">N° série</span><span class="sv" style="font-family:monospace;font-size:12px">{{ equipement.modem_serial }}</span></div>{% endif %}
+          {% if equipement.bande_frequence %}<div class="stat-row"><span class="sl">Bande</span><span class="sv">{{ equipement.get_bande_frequence_display }}</span></div>{% endif %}
+          {% if equipement.satellite %}<div class="stat-row"><span class="sl">Satellite</span><span class="sv">{{ equipement.get_satellite_display }}</span></div>{% endif %}
+          {% if equipement.debit_dl %}<div class="stat-row"><span class="sl">Débit descendant</span><span class="sv fw6 c-success">{{ equipement.debit_dl }} Mbps</span></div>{% endif %}
+          {% if equipement.debit_ul %}<div class="stat-row"><span class="sl">Débit montant</span><span class="sv fw6 c-success">{{ equipement.debit_ul }} Mbps</span></div>{% endif %}
+          {% if equipement.ip_publique %}<div class="stat-row"><span class="sl">IP publique</span><span class="sv" style="font-family:monospace;font-size:12px">{{ equipement.ip_publique }}</span></div>{% endif %}
+          {% if equipement.antenne_type %}<div class="stat-row"><span class="sl">Antenne</span><span class="sv">{{ equipement.antenne_type }}</span></div>{% endif %}
+          {% if equipement.date_fin_garantie %}<div class="stat-row"><span class="sl">Fin de garantie</span><span class="sv">{{ equipement.date_fin_garantie|date:"d/m/Y" }}</span></div>{% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Historique des installations -->
+      <div style="font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em">
+        <i class="fa-solid fa-satellite" style="color:var(--bordeaux)"></i> Historique des installations
+      </div>
+      {% for inst in installations %}
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title" style="font-size:13px">{{ inst.reference }}</div>
+          <span class="badge {% if inst.statut == 'terminee' %}b-success{% elif inst.statut == 'en_cours' %}b-warning{% elif inst.statut == 'annulee' %}b-danger{% else %}b-muted{% endif %}" style="font-size:10px">
+            {{ inst.get_statut_display }}
+          </span>
+        </div>
+        <div class="card-body">
+          {% if inst.offre_nom %}<div class="stat-row"><span class="sl">Offre</span><span class="sv">{{ inst.offre_nom }}</span></div>{% endif %}
+          {% if inst.adresse_site %}<div class="stat-row"><span class="sl">Site</span><span class="sv">{{ inst.adresse_site|truncatechars:40 }}</span></div>{% endif %}
+          <div class="stat-row"><span class="sl">Date prévue</span><span class="sv">{{ inst.date_prevue|date:"d/m/Y" }}</span></div>
+          {% if inst.date_realisee %}<div class="stat-row"><span class="sl">Date réalisée</span><span class="sv c-success fw6">{{ inst.date_realisee|date:"d/m/Y" }}</span></div>{% endif %}
+          {% if inst.technicien %}<div class="stat-row"><span class="sl">Technicien</span><span class="sv">{{ inst.technicien.full_name }}</span></div>{% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <div class="card"><div class="card-body c-muted" style="font-size:13px">Aucune installation enregistrée.</div></div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% endif %}{# fin client lié #}
+
+<!-- Styles onglets -->
+<style>
+.tab-btn { border-radius:6px 6px 0 0 !important }
+.tab-btn.active { color:var(--bordeaux) !important; border-bottom-color:var(--bordeaux) !important; background:rgba(125,17,40,.04) !important }
+.tab-btn:hover:not(.active) { color:var(--text) !important; background:var(--bg-subtle) !important }
+</style>
+
+<!-- JS onglets + accordéons incidents -->
+<script>
+// Onglets
+const TABS = ['contrat', 'factures', 'incidents', 'installations'];
+
+function showTab(id) {
+  TABS.forEach(t => {
+    document.getElementById('tab-' + t).style.display  = t === id ? '' : 'none';
+    const btn = document.getElementById('btn-' + t);
+    if (btn) btn.classList.toggle('active', t === id);
+  });
+}
+
+// Accordéon incidents
+function toggleIncident(pk) {
+  const body    = document.getElementById('inc-body-' + pk);
+  const chevron = document.getElementById('chevron-' + pk);
+  const open    = body.style.display === '';
+  body.style.display    = open ? 'none' : '';
+  chevron.style.transform = open ? '' : 'rotate(180deg)';
+}
+
+// Ouvrir directement l'onglet incidents si un incident est en retard
+{% if incidents_ouverts > 0 %}
+// Pas d'ouverture automatique — laisser le client choisir
+{% endif %}
+</script>
+
+{% endblock %}

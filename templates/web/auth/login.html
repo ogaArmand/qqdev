@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Connexion — QUANTIS CI TELECOM</title>
@@ -8,8 +9,7 @@
 body{font-family:'DM Sans',sans-serif;background:#f0f2f5;min-height:100vh;display:flex;align-items:center;justify-content:center}
 .wrap{width:100%;max-width:420px;padding:20px}
 .card{background:#fff;border:1px solid #dde1e8;border-radius:16px;padding:36px;box-shadow:0 4px 20px rgba(0,0,0,.08)}
-.logo{display:flex;align-items:center;gap:12px;margin-bottom:28px}
-.logo-ic{width:42px;height:42px;background:linear-gradient(135deg,#7d1128,#c0213f);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;box-shadow:0 6px 18px rgba(125,17,40,.35)}
+.logo{display:flex;align-items:center;justify-content:center;margin-bottom:28px}
 .brand{font-family:'Syne',sans-serif;font-size:14px;font-weight:800;color:#1a1d27;line-height:1}
 .brand-sub{font-size:9px;color:#b0b7cc;letter-spacing:2px;text-transform:uppercase;margin-top:2px}
 h1{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:#1a1d27;margin-bottom:5px}
@@ -26,8 +26,9 @@ input:focus{border-color:#7d1128;box-shadow:0 0 0 3px rgba(125,17,40,.1)}
 <div class="wrap">
 <div class="card">
 <div class="logo">
-  <div class="logo-ic"><i class="fa-solid fa-satellite-dish"></i></div>
-  <div><div class="brand">QUANTIS CI TELECOM</div><div class="brand-sub">Serenae Group</div></div>
+  <img src="{% static 'img/quantis_logo.jpeg' %}"
+       alt="Quantis — Serenae Group"
+       style="width:180px;height:auto;object-fit:contain">
 </div>
 <h1>Connexion</h1>
 <p class="sub">Accès à la plateforme de gestion</p>

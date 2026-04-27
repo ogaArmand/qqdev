@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connexion — QUANTIS CI TELECOM</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;background:#f0f2f5;min-height:100vh;display:flex;align-items:center;justify-content:center}
+.wrap{width:100%;max-width:420px;padding:20px}
+.card{background:#fff;border:1px solid #dde1e8;border-radius:16px;padding:36px;box-shadow:0 4px 20px rgba(0,0,0,.08)}
+.logo{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+.logo-ic{width:42px;height:42px;background:linear-gradient(135deg,#7d1128,#c0213f);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;box-shadow:0 6px 18px rgba(125,17,40,.35)}
+.brand{font-family:'Syne',sans-serif;font-size:14px;font-weight:800;color:#1a1d27;line-height:1}
+.brand-sub{font-size:9px;color:#b0b7cc;letter-spacing:2px;text-transform:uppercase;margin-top:2px}
+h1{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:#1a1d27;margin-bottom:5px}
+p.sub{font-size:13px;color:#8b92ad;margin-bottom:22px}
+label{display:block;font-size:11px;font-weight:600;color:#4a5068;margin-bottom:5px;text-transform:uppercase;letter-spacing:.3px}
+.fg{margin-bottom:14px}
+input{width:100%;border:1px solid #dde1e8;border-radius:9px;padding:10px 12px;font-size:14px;color:#1a1d27;outline:none;transition:all .18s;font-family:'DM Sans',sans-serif}
+input:focus{border-color:#7d1128;box-shadow:0 0 0 3px rgba(125,17,40,.1)}
+.btn{width:100%;background:#7d1128;color:#fff;border:none;border-radius:9px;padding:11px;font-size:14px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .18s;margin-top:6px}
+.btn:hover{background:#9b1a35;box-shadow:0 4px 14px rgba(125,17,40,.3)}
+.err{background:#fde8e8;border:1px solid rgba(220,38,38,.2);border-radius:8px;padding:10px 14px;font-size:13px;color:#dc2626;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.foot{text-align:center;font-size:11px;color:#b0b7cc;margin-top:18px}
+</style></head><body>
+<div class="wrap">
+<div class="card">
+<div class="logo">
+  <div class="logo-ic"><i class="fa-solid fa-satellite-dish"></i></div>
+  <div><div class="brand">QUANTIS CI TELECOM</div><div class="brand-sub">Serenae Group</div></div>
+</div>
+<h1>Connexion</h1>
+<p class="sub">Accès à la plateforme de gestion</p>
+{% if error %}<div class="err"><i class="fa-solid fa-circle-exclamation"></i> {{ error }}</div>{% endif %}
+<form method="post">{% csrf_token %}
+<div class="fg"><label>Email</label><input type="email" name="email" placeholder="votre@email.ci" required autofocus></div>
+<div class="fg"><label>Mot de passe</label><input type="password" name="password" placeholder="••••••••" required></div>
+<button type="submit" class="btn"><i class="fa-solid fa-right-to-bracket"></i> &nbsp;Se connecter</button>
+</form>
+</div>
+<p class="foot">© 2026 QUANTIS CI TELECOM — Connectivité satellitaire sécurisée</p>
+</div></body></html>

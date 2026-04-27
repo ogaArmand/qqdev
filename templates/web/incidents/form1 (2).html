@@ -1,0 +1,200 @@
+{% extends "web/base.html" %}
+{% block title %}Nouveau incident — QUANTIS CI TELECOM{% endblock %}
+{% block content %}
+
+<div class="ph">
+  <div>
+    <div class="ph-title">{% if is_client %}Signaler un problème{% else %}Nouveau ticket d'incident{% endif %}</div>
+    <div class="ph-sub">{% if is_client %}Décrivez votre problème, notre équipe vous répond rapidement{% else %}Ouverture de ticket de support technique{% endif %}</div>
+  </div>
+  <a href="{% if is_client %}{% url 'web:client-portal' %}{% else %}{% url 'web:incident-list' %}{% endif %}" class="btn btn-secondary btn-sm">
+    <i class="fa-solid fa-arrow-left"></i> Retour
+  </a>
+</div>
+
+<form method="post" action="{% url 'web:incident-create' %}">
+{% csrf_token %}
+
+{% if is_client %}
+{# ══════════════════════════════════════════════════════════════ #}
+{# VUE CLIENT — simple, épurée, sans les champs techniques       #}
+{# ══════════════════════════════════════════════════════════════ #}
+<input type="hidden" name="client" value="{{ client_lie.pk }}">
+<input type="hidden" name="priorite" value="moyenne">
+<input type="hidden" name="canal" value="portail">
+<input type="hidden" name="source_probleme" value="inconnue">
+
+<div style="max-width:680px">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><i class="fa-solid fa-circle-exclamation" style="color:var(--bordeaux)"></i> Décrire le problème</div>
+    </div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:16px">
+
+      <div class="form-group">
+        <label>Type de problème <span class="req">*</span></label>
+        <select name="type_incident" required>
+          <option value="">— Sélectionner —</option>
+          {% for v,l in type_choices %}
+          <option value="{{ v }}">{{ l }}</option>
+          {% endfor %}
+        </select>
+        <small class="field-hint">Sélectionnez la catégorie qui correspond le mieux à votre problème.</small>
+      </div>
+
+      <div class="form-group">
+        <label>Résumé en une phrase <span class="req">*</span></label>
+        <input type="text" name="titre" required maxlength="255"
+          placeholder="ex : Ma connexion internet est coupée depuis ce matin">
+      </div>
+
+      <div class="form-group">
+        <label>Description détaillée <span class="req">*</span></label>
+        <textarea name="description" rows="6" required
+          placeholder="Décrivez ce que vous observez :&#10;- Depuis quand ?&#10;- Que se passe-t-il exactement ?&#10;- Avez-vous essayé de redémarrer les équipements ?&#10;- Y a-t-il des messages d'erreur ?"></textarea>
+      </div>
+
+      <!-- Message de confirmation côté client -->
+      <div style="background:#f0f8ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px 16px;font-size:13px;display:flex;gap:10px;align-items:flex-start">
+        <i class="fa-solid fa-bell" style="color:#2563eb;margin-top:2px"></i>
+        <div>
+          Vous recevrez une <strong>confirmation par email</strong> dès que votre ticket est ouvert.
+          Notre équipe vous contactera dans les meilleurs délais.
+        </div>
+      </div>
+    </div>
+    <div class="card-footer">
+      <button type="submit" class="btn btn-primary" style="width:100%;padding:12px">
+        <i class="fa-solid fa-paper-plane"></i> Envoyer mon signalement
+      </button>
+    </div>
+  </div>
+</div>
+
+{% else %}
+{# ══════════════════════════════════════════════════════════════ #}
+{# VUE PERSONNEL INTERNE — tous les champs techniques            #}
+{# ══════════════════════════════════════════════════════════════ #}
+<div class="g31">
+  <div style="display:flex;flex-direction:column;gap:14px">
+
+    <!-- Client & Signalement -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-user-tie"></i> Client & Signalement</div></div>
+      <div class="card-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Client <span class="req">*</span></label>
+            <select name="client" required>
+              <option value="">— Sélectionner —</option>
+              {% for c in clients %}<option value="{{ c.pk }}">{{ c.reference }} — {{ c.raison_sociale }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Canal de signalement</label>
+            <select name="canal">
+              {% for v,l in canal_choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Titre <span class="req">*</span></label>
+          <input type="text" name="titre" required placeholder="Résumé du problème en une ligne">
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea name="description" rows="4" placeholder="Symptômes, impact, depuis quand…"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Classification -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-tags"></i> Classification</div></div>
+      <div class="card-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Type d'incident</label>
+            <select name="type_incident">
+              {% for v,l in type_choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Priorité</label>
+            <select name="priorite">
+              {% for v,l in priorite_choices %}
+              <option value="{{ v }}" {% if v == 'moyenne' %}selected{% endif %}>{{ l }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Source du problème <span class="field-hint">Identifiée au diagnostic initial</span></label>
+          <select name="source_probleme">
+            {% for v,l in source_choices %}
+            <option value="{{ v }}" {% if v == 'inconnue' %}selected{% endif %}>{{ l }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Colonne latérale : Prise en charge -->
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-hard-hat"></i> Prise en charge</div></div>
+      <div class="card-body">
+        <div class="form-group">
+          <label>Technicien interne assigné</label>
+          <select name="technicien">
+            <option value="">— Non assigné (Nouveau) —</option>
+            {% for t in techniciens %}<option value="{{ t.pk }}">{{ t.full_name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>
+            <input type="checkbox" name="technicien_externe" id="techExt" onchange="toggleTechExt()">
+            Intervention technicien / structure externe
+          </label>
+          <small class="field-hint">Cocher si l'intervention est confiée à un prestataire extérieur.</small>
+        </div>
+        <div id="techExtFields" style="display:none">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nom / structure externe</label>
+              <input type="text" name="nom_technicien_externe">
+            </div>
+            <div class="form-group">
+              <label>Contact</label>
+              <input type="text" name="contact_externe">
+            </div>
+          </div>
+        </div>
+        <div class="alert alert-info" style="margin-top:10px;font-size:12px">
+          <i class="fa-solid fa-bell"></i>
+          <div>Le client sera automatiquement notifié par <strong>email</strong> à l'ouverture de ce ticket.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <button type="submit" class="btn btn-primary" style="width:100%">
+          <i class="fa-solid fa-ticket"></i> Ouvrir le ticket
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function toggleTechExt() {
+  document.getElementById('techExtFields').style.display =
+    document.getElementById('techExt').checked ? 'block' : 'none';
+}
+</script>
+
+{% endif %}{# fin is_client #}
+</form>
+{% endblock %}

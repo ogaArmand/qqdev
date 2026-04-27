@@ -28,6 +28,38 @@ from apps.clients.access import get_client_for_user
 # DASHBOARD FINANCE
 # ══════════════════════════════════════════════════════
 
+FINANCE_PATCHES = {
+    'FinanceDashboardView.get':  ("check_permission(request.user, 'finance_lecture', 'read')", ),
+    'FactureListView.get':       ("check_permission(request.user, 'finance_lecture', 'read')", ),
+    'FactureDetailView.get':     ("check_permission(request.user, 'finance_lecture', 'read')", ),
+    'FactureCreateView.get':     ("check_permission(request.user, 'finance_ecriture', 'write')", ),
+    'FactureCreateView.post':    ("check_permission(request.user, 'finance_ecriture', 'write')", ),
+    'FacturePublierView.post':   ("check_permission(request.user, 'finance_ecriture', 'write')", ),
+    'FacturePayerView.post':     ("check_permission(request.user, 'finance_ecriture', 'write')", ),
+    'GenererFacturesView.post':  ("check_permission(request.user, 'finance_ecriture', 'write')", ),
+    'DepenseListView.get':       ("check_permission(request.user, 'finance_ecriture', 'read')", ),
+    'DepenseCreateView.get':     ("check_permission(request.user, 'finance_ecriture', 'write')", ),
+    'DepenseCreateView.post':    ("check_permission(request.user, 'finance_ecriture', 'write')", ),
+    'DepenseValiderView.post':   ("check_permission(request.user, 'finance_ecriture', 'write')", ),
+    'BonCommandeListView.get':   ("check_permission(request.user, 'finance_ecriture', 'read')", ),
+    'BonCommandeCreateView.get': ("check_permission(request.user, 'finance_ecriture', 'write')", ),
+    'BonCommandeCreateView.post':("check_permission(request.user, 'finance_ecriture', 'write')", ),
+    'BonCommandeStatutView.post':("check_permission(request.user, 'finance_ecriture', 'write')", ),
+    'EcritureListView.get':      ("check_permission(request.user, 'comptabilite', 'read')", ),
+    'CompteResultatView.get':    ("check_permission(request.user, 'comptabilite', 'read')", ),
+    'BilanView.get':             ("check_permission(request.user, 'comptabilite', 'read')", ),
+    'BalanceView.get':           ("check_permission(request.user, 'comptabilite', 'read')", ),
+    'GrandLivreView.get':        ("check_permission(request.user, 'comptabilite', 'read')", ),
+    'BalanceTiersView.get':      ("check_permission(request.user, 'comptabilite', 'read')", ),
+    'BalanceClientsView.get':    ("check_permission(request.user, 'comptabilite', 'read')", ),
+    'AgeCreancesView.get':       ("check_permission(request.user, 'comptabilite', 'read')", ),
+    'GrandLivreTiersView.get':   ("check_permission(request.user, 'comptabilite', 'read')", ),
+    'FournisseurListView.get':   ("check_permission(request.user, 'fournisseurs', 'read')", ),
+    'FournisseurCreateView.get': ("check_permission(request.user, 'fournisseurs', 'write')", ),
+    'FournisseurCreateView.post':("check_permission(request.user, 'fournisseurs', 'write')", ),
+    'FournisseurUpdateView.post':("check_permission(request.user, 'fournisseurs', 'write')", ),
+    'TiersListView.get':         ("check_permission(request.user, 'tiers', 'read')", ),
+}
 
 
 from datetime import date
@@ -42,12 +74,14 @@ from .models import (
     FactureAbonnement, ExerciceComptable, PeriodeComptable,
 )
 from .financial_statements import build_tableau_bord
+from apps.accounts.permissions import check_permission, can, filter_factures_for_role
 
 ZERO = Decimal('0.00')
 
 
 class FinanceDashboardView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'finance_lecture', 'read')
         from django.core.exceptions import PermissionDenied
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
@@ -191,6 +225,7 @@ class FinanceDashboardView(LoginRequiredMixin, View):
 
 class FactureListView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'finance_lecture', 'read')
         qs = FactureAbonnement.objects.select_related('contrat__client', 'tiers').all()
         if getattr(request.user, 'role', None) == 'client':
             client = get_client_for_user(request.user)
@@ -210,6 +245,7 @@ class FactureListView(LoginRequiredMixin, View):
 
 class FactureCreateView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'finance_ecriture', 'write')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         from apps.clients.models import ContratClient
@@ -218,6 +254,7 @@ class FactureCreateView(LoginRequiredMixin, View):
         })
 
     def post(self, request):
+        check_permission(request.user, 'finance_ecriture', 'write')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         from apps.clients.models import ContratClient
@@ -253,6 +290,7 @@ class FactureCreateView(LoginRequiredMixin, View):
 
 class FactureDetailView(LoginRequiredMixin, View):
     def get(self, request, pk):
+        check_permission(request.user, 'finance_lecture', 'read')
         qs = FactureAbonnement.objects.select_related('contrat__client', 'tiers')
         if getattr(request.user, 'role', None) == 'client':
             client = get_client_for_user(request.user)
@@ -271,6 +309,7 @@ class FactureDetailView(LoginRequiredMixin, View):
 class FacturePublierView(LoginRequiredMixin, View):
     """Brouillon → Émise (visible client + email auto si configuré)."""
     def post(self, request, pk):
+        check_permission(request.user, 'finance_ecriture', 'write')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         facture = get_object_or_404(FactureAbonnement, pk=pk)
@@ -304,6 +343,7 @@ class FacturePublierView(LoginRequiredMixin, View):
 
 class FacturePayerView(LoginRequiredMixin, View):
     def post(self, request, pk):
+        check_permission(request.user, 'finance_ecriture', 'write')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied("Validation de paiement réservée au personnel interne.")
         f = get_object_or_404(FactureAbonnement, pk=pk)
@@ -338,6 +378,7 @@ class FacturePrintView(LoginRequiredMixin, View):
 
 class GenererFacturesView(LoginRequiredMixin, View):
     def post(self, request):
+        check_permission(request.user, 'finance_ecriture', 'write')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         from .billing_service import generer_factures_du_jour
@@ -352,6 +393,7 @@ class GenererFacturesView(LoginRequiredMixin, View):
 
 class DepenseListView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'finance_ecriture', 'read')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         qs = Depense.objects.select_related('categorie', 'fournisseur_obj').all()
@@ -360,6 +402,7 @@ class DepenseListView(LoginRequiredMixin, View):
 
 class DepenseCreateView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'finance_ecriture', 'write')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         return render(request, 'web/finance/depense_form.html', {
@@ -369,6 +412,7 @@ class DepenseCreateView(LoginRequiredMixin, View):
         })
 
     def post(self, request):
+        check_permission(request.user, 'finance_ecriture', 'write')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         p = request.POST
@@ -400,6 +444,7 @@ class DepenseDetailView(LoginRequiredMixin, View):
 
 class DepenseValiderView(LoginRequiredMixin, View):
     def post(self, request, pk):
+        check_permission(request.user, 'finance_ecriture', 'write')
         dep = get_object_or_404(Depense, pk=pk)
         dep.statut = Depense.VALIDEE
         dep.save(update_fields=['statut', 'updated_at'])
@@ -413,6 +458,7 @@ class DepenseValiderView(LoginRequiredMixin, View):
 
 class FournisseurListView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'fournisseurs', 'read')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         qs = Fournisseur.objects.prefetch_related('categories_fournitures').filter(actif=True)
@@ -430,6 +476,7 @@ class FournisseurListView(LoginRequiredMixin, View):
 
 class FournisseurCreateView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'fournisseurs', 'write')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         from apps.stock.models import CategorieEquipement
@@ -438,6 +485,7 @@ class FournisseurCreateView(LoginRequiredMixin, View):
         })
 
     def post(self, request):
+        check_permission(request.user, 'fournisseurs', 'write')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         from apps.stock.models import CategorieEquipement
@@ -501,6 +549,7 @@ class FournisseurUpdateView(LoginRequiredMixin, View):
         })
 
     def post(self, request, pk):
+        check_permission(request.user, 'fournisseurs', 'write')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         frn = get_object_or_404(Fournisseur, pk=pk)
@@ -523,6 +572,7 @@ class FournisseurUpdateView(LoginRequiredMixin, View):
 
 class TiersListView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'tiers', 'read')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         from django.db.models import Q
@@ -547,6 +597,7 @@ class TiersListView(LoginRequiredMixin, View):
 
 class BonCommandeListView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'finance_ecriture', 'read')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         qs = BonCommande.objects.select_related('fournisseur', 'fournisseur_obj').all()
@@ -565,6 +616,7 @@ class BonCommandeListView(LoginRequiredMixin, View):
 
 class BonCommandeCreateView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'finance_ecriture', 'write')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         return render(request, 'web/finance/bc_form.html', {
@@ -574,6 +626,7 @@ class BonCommandeCreateView(LoginRequiredMixin, View):
         })
 
     def post(self, request):
+        check_permission(request.user, 'finance_ecriture', 'write')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         p = request.POST
@@ -625,6 +678,7 @@ class BonCommandeDetailView(LoginRequiredMixin, View):
 
 class BonCommandeStatutView(LoginRequiredMixin, View):
     def post(self, request, pk):
+        check_permission(request.user, 'finance_ecriture', 'write')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         bc = get_object_or_404(BonCommande, pk=pk)
@@ -682,6 +736,7 @@ class BonCommandePrintView(LoginRequiredMixin, View):
 
 class EcritureListView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'comptabilite', 'read')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         qs = EcritureComptable.objects.select_related('journal', 'periode').all()[:100]
@@ -690,6 +745,7 @@ class EcritureListView(LoginRequiredMixin, View):
 
 class CompteResultatView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'comptabilite', 'read')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         periodes = PeriodeComptable.objects.filter(statut='ouvert').order_by('-date_debut')
@@ -704,6 +760,7 @@ class CompteResultatView(LoginRequiredMixin, View):
 
 class BilanView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'comptabilite', 'read')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         periodes = PeriodeComptable.objects.filter(statut='ouvert').order_by('-date_debut')
@@ -718,6 +775,7 @@ class BilanView(LoginRequiredMixin, View):
 
 class BalanceView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'comptabilite', 'read')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         periodes = PeriodeComptable.objects.all().order_by('-date_debut')
@@ -730,6 +788,7 @@ class BalanceView(LoginRequiredMixin, View):
 
 class GrandLivreView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'comptabilite', 'read')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         periodes    = PeriodeComptable.objects.all().order_by('-date_debut')
@@ -759,6 +818,7 @@ class GrandLivreView(LoginRequiredMixin, View):
 
 class BalanceTiersView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'comptabilite', 'read')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         type_tiers  = request.GET.get('type', '')
@@ -778,6 +838,7 @@ class BalanceTiersView(LoginRequiredMixin, View):
 
 class BalanceClientsView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'comptabilite', 'read')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         date_debut = request.GET.get('date_debut', '')
@@ -791,6 +852,7 @@ class BalanceClientsView(LoginRequiredMixin, View):
 
 class AgeCreancesView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'comptabilite', 'read')
         if getattr(request.user, 'role', None) == 'client':
             raise PermissionDenied
         data = build_age_creances()
@@ -801,6 +863,7 @@ class AgeCreancesView(LoginRequiredMixin, View):
 class GrandLivreTiersView(LoginRequiredMixin, View):
     """Grand Livre Tiers : mouvements par tiers (clients, fournisseurs…)."""
     def get(self, request):
+        check_permission(request.user, 'comptabilite', 'read')
         from django.core.exceptions import PermissionDenied
         if getattr(request.user, "role", None) == "client":
             raise PermissionDenied

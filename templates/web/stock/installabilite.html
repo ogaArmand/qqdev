@@ -1,0 +1,234 @@
+{% extends "web/base.html" %}
+{% block title %}Analyse installabilité — Stock QUANTIS{% endblock %}
+{% block content %}
+
+<div class="ph">
+  <div>
+    <div class="ph-title">Analyse d'installabilité</div>
+    <div class="ph-sub">Portefeuille clients en attente vs stock disponible</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:stock-dashboard' %}" class="btn btn-secondary btn-sm">
+      <i class="fa-solid fa-arrow-left"></i> Stock
+    </a>
+    {% if analyse.besoins_commande %}
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primary btn-sm">
+        <i class="fa-solid fa-cart-shopping"></i> Générer tous les BCs manquants
+      </button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<!-- KPIs principaux -->
+<div class="kpi-grid" style="margin-bottom:16px">
+  <div class="kpi" style="--kpi-c:{% if analyse.clients_installables == analyse.nb_en_attente %}#0f9b6e{% elif analyse.clients_installables > 0 %}#f59e0b{% else %}#dc2626{% endif %};--kpi-bg:#f5f5fa">
+    <div class="kpi-top">
+      <div class="kpi-label">Clients en attente d'installation</div>
+      <div class="kpi-icon"><i class="fa-solid fa-users-clock"></i></div>
+    </div>
+    <div class="kpi-value">{{ analyse.nb_en_attente }}</div>
+    <div class="kpi-sub">installation(s) planifiée(s)</div>
+  </div>
+
+  <div class="kpi" style="--kpi-c:{% if analyse.clients_installables == analyse.nb_en_attente %}#0f9b6e{% elif analyse.clients_installables > 0 %}#f59e0b{% else %}#dc2626{% endif %};--kpi-bg:{% if analyse.clients_installables == analyse.nb_en_attente %}#e8f7f2{% elif analyse.clients_installables > 0 %}#fffbeb{% else %}#fde8e8{% endif %}">
+    <div class="kpi-top">
+      <div class="kpi-label">Installables maintenant</div>
+      <div class="kpi-icon"><i class="fa-solid fa-circle-check"></i></div>
+    </div>
+    <div class="kpi-value">{{ analyse.clients_installables }}</div>
+    <div class="kpi-sub">avec le stock actuel</div>
+  </div>
+
+  <div class="kpi" style="--kpi-c:{% if analyse.manque_total == 0 %}#0f9b6e{% else %}#dc2626{% endif %};--kpi-bg:#f5f5fa">
+    <div class="kpi-top">
+      <div class="kpi-label">Équipements manquants</div>
+      <div class="kpi-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+    </div>
+    <div class="kpi-value">{{ analyse.manque_total }}</div>
+    <div class="kpi-sub">à commander pour tout installer</div>
+  </div>
+
+  <div class="kpi" style="--kpi-c:{% if bcs_auto %}#f59e0b{% else %}#8b92ad{% endif %};--kpi-bg:#f5f5fa">
+    <div class="kpi-top">
+      <div class="kpi-label">BCs auto en attente</div>
+      <div class="kpi-icon"><i class="fa-solid fa-file-circle-exclamation"></i></div>
+    </div>
+    <div class="kpi-value">{{ bcs_auto|length }}</div>
+    <div class="kpi-sub"><a href="{% url 'web:bc-list' %}?statut=brouillon" style="color:inherit">Voir les BCs</a></div>
+  </div>
+</div>
+
+<!-- Bannière selon l'état -->
+{% if analyse.nb_en_attente == 0 %}
+<div class="card" style="border:1px solid var(--success);background:#f0fff4;margin-bottom:14px">
+  <div class="card-body" style="display:flex;align-items:center;gap:14px;padding:16px">
+    <i class="fa-solid fa-circle-check" style="font-size:28px;color:var(--success)"></i>
+    <div>
+      <div style="font-weight:700">Aucun client en attente d'installation</div>
+      <div class="c-muted" style="font-size:13px">Toutes les installations planifiées ont été réalisées.</div>
+    </div>
+  </div>
+</div>
+
+{% elif analyse.clients_installables == analyse.nb_en_attente %}
+<div class="card" style="border:1px solid var(--success);background:#f0fff4;margin-bottom:14px">
+  <div class="card-body" style="display:flex;align-items:center;gap:14px;padding:16px">
+    <i class="fa-solid fa-circle-check" style="font-size:28px;color:var(--success)"></i>
+    <div>
+      <div style="font-weight:700">Stock suffisant — Tous les {{ analyse.nb_en_attente }} clients peuvent être installés</div>
+      <div class="c-muted" style="font-size:13px">Les équipements nécessaires sont disponibles ou réservés.</div>
+    </div>
+  </div>
+</div>
+
+{% elif analyse.clients_installables > 0 %}
+<div class="card" style="border:1px solid var(--warning);background:#fffbeb;margin-bottom:14px">
+  <div class="card-body" style="display:flex;align-items:center;gap:14px;padding:16px">
+    <i class="fa-solid fa-triangle-exclamation" style="font-size:28px;color:var(--warning)"></i>
+    <div>
+      <div style="font-weight:700">Stock partiel — {{ analyse.clients_installables }} client(s) sur {{ analyse.nb_en_attente }} peuvent être installés</div>
+      <div class="c-muted" style="font-size:13px">Commandez les équipements manquants pour traiter l'ensemble du portefeuille.</div>
+    </div>
+  </div>
+</div>
+
+{% else %}
+<div class="card" style="border:1px solid var(--danger);background:#fde8e8;margin-bottom:14px">
+  <div class="card-body" style="display:flex;align-items:center;gap:14px;padding:16px">
+    <i class="fa-solid fa-circle-xmark" style="font-size:28px;color:var(--danger)"></i>
+    <div>
+      <div style="font-weight:700">Stock insuffisant — Aucun client ne peut être installé</div>
+      <div class="c-muted" style="font-size:13px">Passez des commandes d'urgence pour débloquer les installations.</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="g2">
+  <!-- Besoins par catégorie -->
+  {% if analyse.stock_par_cat %}
+  <div class="card">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-boxes-stacked"></i> Besoins par catégorie</div></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Catégorie</th>
+            <th class="text-right">Disponible</th>
+            <th class="text-right">Besoin</th>
+            <th class="text-right">Manque</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in analyse.stock_par_cat %}
+          <tr>
+            <td class="fw">{{ s.nom }}</td>
+            <td class="text-right">
+              <span style="color:{% if s.disponible >= s.besoin %}var(--success){% elif s.disponible > 0 %}var(--warning){% else %}var(--danger){% endif %};font-weight:600">
+                {{ s.disponible }}
+              </span>
+            </td>
+            <td class="text-right">{{ s.besoin }}</td>
+            <td class="text-right fw6" style="color:{% if s.manque == 0 %}var(--success){% else %}var(--danger){% endif %}">
+              {% if s.manque == 0 %}✓ OK{% else %}{{ s.manque }} manquant(s){% endif %}
+            </td>
+            <td>
+              {% if s.manque > 0 %}
+              <a href="{% url 'web:bc-create' %}" class="btn btn-xs btn-primary">Commander</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- BCs auto générés -->
+  {% if bcs_auto %}
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><i class="fa-solid fa-file-circle-exclamation" style="color:var(--warning)"></i> Bons de commande générés automatiquement</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Référence</th><th>Titre</th><th>Statut</th><th></th></tr></thead>
+        <tbody>
+          {% for bc in bcs_auto %}
+          <tr>
+            <td class="ref"><a href="{% url 'web:bc-detail' pk=bc.pk %}">{{ bc.reference }}</a></td>
+            <td style="font-size:12px">{{ bc.titre|truncatechars:35 }}</td>
+            <td><span class="badge b-warning" style="font-size:10px">Brouillon</span></td>
+            <td><a href="{% url 'web:bc-detail' pk=bc.pk %}" class="btn btn-xs btn-secondary">Valider</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Détail par client -->
+{% if analyse.detail_clients %}
+<div class="card" style="margin-top:14px">
+  <div class="card-header"><div class="card-title"><i class="fa-solid fa-users"></i> Détail par client en attente</div></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Installation</th>
+          <th>Client</th>
+          <th>Offre souscrite</th>
+          <th>Équipement requis</th>
+          <th>Installable ?</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in analyse.detail_clients %}
+        <tr>
+          <td class="ref">{{ d.reference }}</td>
+          <td class="fw">{{ d.client }}</td>
+          <td style="font-size:12px">
+            {% if d.offre == '(offre non renseignée)' %}
+              <span class="badge b-warning" style="font-size:10px">⚠ Non renseignée</span>
+            {% else %}
+              {{ d.offre|truncatechars:30 }}
+            {% endif %}
+          </td>
+          <td style="font-size:12px">{{ d.categorie }}</td>
+          <td>
+            {% if d.installable %}
+              <span class="badge b-success"><i class="fa-solid fa-check"></i> Oui</span>
+            {% else %}
+              <span class="badge b-danger"><i class="fa-solid fa-xmark"></i> Non — stock insuffisant</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if alertes %}
+<div class="card" style="margin-top:14px">
+  <div class="card-header"><div class="card-title"><i class="fa-solid fa-bell" style="color:var(--danger)"></i> Catégories sous le seuil d'alerte</div></div>
+  <div class="card-body" style="display:flex;flex-wrap:wrap;gap:8px">
+    {% for cat in alertes %}
+    <div style="padding:10px 16px;background:#fde8e8;border:1px solid var(--danger);border-radius:10px;font-size:12px">
+      <div class="fw6" style="color:var(--danger)">{{ cat.nom }}</div>
+      <div class="c-muted">{{ cat.stock_disponible }} / {{ cat.stock_alerte }} min</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

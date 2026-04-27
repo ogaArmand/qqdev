@@ -1,0 +1,198 @@
+{% extends "web/base.html" %}
+{% block title %}{{ facture.reference }} — QUANTIS CI TELECOM
+<!-- ══ Modal Paiement Client ══ -->
+<div id="modal-paiement-{{ facture.pk }}"
+  style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;align-items:center;justify-content:center"
+  onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:white;border-radius:16px;padding:28px;max-width:440px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.25)">
+
+    <div style="text-align:center;margin-bottom:20px">
+      <i class="fa-solid fa-file-invoice-dollar" style="font-size:32px;color:var(--bordeaux);margin-bottom:10px;display:block"></i>
+      <div style="font-size:18px;font-weight:800">Régler {{ facture.reference }}</div>
+      <div style="font-size:24px;font-weight:800;color:var(--bordeaux);margin-top:6px">{{ facture.montant_ttc|floatformat:0 }} FCFA</div>
+      <div style="font-size:12px;color:var(--text-muted)">Période : {{ facture.libelle_periode }}</div>
+    </div>
+
+    <div style="font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px">Choisir un mode de paiement</div>
+
+    <!-- Wave -->
+    <a href="https://wave.com/send?amount={{ facture.montant_ttc|floatformat:0 }}&currency=XOF&to={{ wave_number|default:'' }}&note={{ facture.reference }}"
+       target="_blank"
+       style="display:flex;align-items:center;gap:14px;padding:14px 16px;border:2px solid #1eb8d0;border-radius:12px;text-decoration:none;color:inherit;margin-bottom:10px;transition:background .15s"
+       onmouseover="this.style.background='#f0fbfd'" onmouseout="this.style.background='white'">
+      <div style="width:42px;height:42px;border-radius:10px;background:#1eb8d0;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <span style="color:white;font-weight:800;font-size:15px">W</span>
+      </div>
+      <div>
+        <div style="font-weight:700;font-size:14px">Payer par Wave</div>
+        <div style="font-size:12px;color:var(--text-muted)">Transfert Wave instantané — Référence : {{ facture.reference }}</div>
+      </div>
+      <i class="fa-solid fa-external-link-alt" style="margin-left:auto;color:var(--text-muted)"></i>
+    </a>
+
+    <!-- Mobile Money -->
+    <div style="padding:14px 16px;border:1px solid var(--border);border-radius:12px;margin-bottom:10px">
+      <div style="font-weight:700;font-size:13px;margin-bottom:8px"><i class="fa-solid fa-mobile-screen" style="color:#f59e0b"></i> Mobile Money (Orange / MTN)</div>
+      <div style="font-size:12px;color:var(--text-muted);line-height:1.7">
+        Envoyez <strong>{{ facture.montant_ttc|floatformat:0 }} FCFA</strong> au numéro de QUANTIS CI TELECOM.<br>
+        Indiquez la référence <strong>{{ facture.reference }}</strong> comme motif.<br>
+        Contactez-nous ensuite pour confirmation.
+      </div>
+    </div>
+
+    <!-- Virement / Chèque -->
+    <div style="padding:14px 16px;border:1px solid var(--border);border-radius:12px;margin-bottom:20px">
+      <div style="font-weight:700;font-size:13px;margin-bottom:8px"><i class="fa-solid fa-building-columns" style="color:#2563eb"></i> Virement bancaire / Chèque</div>
+      <div style="font-size:12px;color:var(--text-muted);line-height:1.7">
+        Contactez votre gestionnaire QUANTIS CI TELECOM pour les coordonnées bancaires.<br>
+        Référence à mentionner : <strong>{{ facture.reference }}</strong>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px">
+      <button onclick="document.getElementById('modal-paiement-{{ facture.pk }}').style.display='none'"
+        class="btn btn-secondary" style="flex:1">Fermer</button>
+      <a href="{% url 'web:facture-print' pk=facture.pk %}" target="_blank"
+        class="btn btn-ghost" style="flex:1;text-align:center">
+        <i class="fa-solid fa-file-pdf"></i> Télécharger la facture
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+<div class="ph">
+  <div><div class="ph-title">{{ facture.reference }}</div>
+  <div class="ph-sub">{{ facture.libelle_periode }} — {{ facture.contrat.client.raison_sociale }}</div></div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'web:facture-list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Retour</a>
+    <a href="{% url 'web:facture-print' pk=facture.pk %}" class="btn btn-secondary btn-sm" target="_blank"><i class="fa-solid fa-file-pdf"></i> PDF</a>
+    {% if facture.statut == 'emise' or facture.statut == 'en_retard' %}
+      {% if request.user.role == 'client' %}
+      <button onclick="document.getElementById('modal-paiement-{{ facture.pk }}').style.display='flex'"
+        class="btn btn-success btn-sm"><i class="fa-solid fa-credit-card"></i> Payer maintenant</button>
+      {% else %}
+      <form method="post" action="{% url 'web:facture-payer' pk=facture.pk %}" style="display:inline">{% csrf_token %}
+        <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Marquer comme payée ?')"><i class="fa-solid fa-check"></i> Marquer payée</button>
+      </form>
+      {% if not facture.est_visible_client %}
+      <form method="post" action="{% url 'web:facture-publier' pk=facture.pk %}" style="display:inline">{% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-eye"></i> Publier</button>
+      </form>
+      {% endif %}
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+<div class="g13">
+  <div class="card">
+    <div class="card-header"><div class="card-title"><i class="fa-solid fa-file-invoice"></i> Informations</div>
+      {% if facture.statut == 'payee' %}<span class="badge b-success">Payée</span>
+      {% elif facture.statut == 'en_retard' %}<span class="badge b-danger">En retard — {{ facture.jours_retard }}j</span>
+      {% elif facture.statut == 'emise' %}<span class="badge b-info">Émise</span>
+      {% else %}<span class="badge b-gray">{{ facture.get_statut_display }}</span>{% endif %}
+    </div>
+    <div class="card-body">
+      <div class="stat-row"><span class="sl">Référence</span><span class="sv fw7">{{ facture.reference }}</span></div>
+      <div class="stat-row"><span class="sl">Client</span><span class="sv fw6"><a href="{% url 'web:client-detail' pk=facture.contrat.client.pk %}">{{ facture.contrat.client.raison_sociale }}</a></span></div>
+      <div class="stat-row"><span class="sl">Offre / Service</span><span class="sv">{{ facture.offre_nom }}</span></div>
+      <div class="stat-row"><span class="sl">Période</span><span class="sv">{{ facture.libelle_periode }}</span></div>
+      <div class="stat-row"><span class="sl">Date d'émission</span><span class="sv">{{ facture.date_emission|date:"d/m/Y" }}</span></div>
+      <div class="stat-row"><span class="sl">Date d'échéance</span><span class="sv fw6 {% if facture.jours_retard > 0 %}c-danger{% endif %}">{{ facture.date_echeance|date:"d/m/Y" }}</span></div>
+      {% if facture.date_paiement %}<div class="stat-row"><span class="sl">Date paiement</span><span class="sv c-success fw6">{{ facture.date_paiement|date:"d/m/Y" }}</span></div>{% endif %}
+      <div class="stat-row"><span class="sl">Mode paiement</span><span class="sv">{{ facture.get_mode_paiement_display|default:"—" }}</span></div>
+      <div class="divider"></div>
+      <div class="stat-row"><span class="sl">Montant HT</span><span class="sv">{{ facture.montant_ht|floatformat:0 }} FCFA</span></div>
+      <div class="stat-row"><span class="sl">TVA {{ facture.taux_tva }}%</span><span class="sv">{{ facture.montant_tva|floatformat:0 }} FCFA</span></div>
+      <div class="stat-row"><span class="sl">Montant TTC</span><span class="sv fw8 syne" style="font-size:16px;color:var(--bordeaux)">{{ facture.montant_ttc|floatformat:0 }} FCFA</span></div>
+      {% if facture.ecriture %}<div class="stat-row"><span class="sl">Écriture comptable</span><span class="sv" style="font-size:12px">{{ facture.ecriture.numero }}</span></div>{% endif %}
+      {% if facture.genere_auto %}<div style="margin-top:10px"><span class="badge b-info"><i class="fa-solid fa-robot" style="font-size:9px"></i> Générée automatiquement</span></div>{% endif %}
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-building"></i> Facturé à</div></div>
+      <div class="card-body">
+        {% with c=facture.contrat.client %}
+        <div style="font-weight:700;font-size:14px;margin-bottom:8px">{{ c.raison_sociale }}</div>
+        <div style="font-size:13px;color:var(--text-sec);line-height:1.8">
+          {% if c.rccm %}RCCM : {{ c.rccm }}<br>{% endif %}
+          {% if c.ncc %}NCC : {{ c.ncc }}<br>{% endif %}
+          {{ c.nom_representant }}<br>
+          {{ c.tel_principal }}<br>
+          {{ c.email_pro }}<br>
+          {{ c.siege_quartier }} {{ c.siege_ville }}<br>
+          {% if c.boite_postale %}{{ c.boite_postale }}{% endif %}
+        </div>
+        {% endwith %}
+      </div>
+    </div>
+    {% if facture.notes %}
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fa-solid fa-note-sticky"></i> Notes</div></div>
+      <div class="card-body"><p style="font-size:13px">{{ facture.notes }}</p></div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ══ Modal Paiement Client ══ -->
+<div id="modal-paiement-{{ facture.pk }}"
+  style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;align-items:center;justify-content:center"
+  onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:white;border-radius:16px;padding:28px;max-width:440px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.25)">
+
+    <div style="text-align:center;margin-bottom:20px">
+      <i class="fa-solid fa-file-invoice-dollar" style="font-size:32px;color:var(--bordeaux);margin-bottom:10px;display:block"></i>
+      <div style="font-size:18px;font-weight:800">Régler {{ facture.reference }}</div>
+      <div style="font-size:24px;font-weight:800;color:var(--bordeaux);margin-top:6px">{{ facture.montant_ttc|floatformat:0 }} FCFA</div>
+      <div style="font-size:12px;color:var(--text-muted)">Période : {{ facture.libelle_periode }}</div>
+    </div>
+
+    <div style="font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px">Choisir un mode de paiement</div>
+
+    <!-- Wave -->
+    <a href="https://wave.com/send?amount={{ facture.montant_ttc|floatformat:0 }}&currency=XOF&to={{ wave_number|default:'' }}&note={{ facture.reference }}"
+       target="_blank"
+       style="display:flex;align-items:center;gap:14px;padding:14px 16px;border:2px solid #1eb8d0;border-radius:12px;text-decoration:none;color:inherit;margin-bottom:10px;transition:background .15s"
+       onmouseover="this.style.background='#f0fbfd'" onmouseout="this.style.background='white'">
+      <div style="width:42px;height:42px;border-radius:10px;background:#1eb8d0;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <span style="color:white;font-weight:800;font-size:15px">W</span>
+      </div>
+      <div>
+        <div style="font-weight:700;font-size:14px">Payer par Wave</div>
+        <div style="font-size:12px;color:var(--text-muted)">Transfert Wave instantané — Référence : {{ facture.reference }}</div>
+      </div>
+      <i class="fa-solid fa-external-link-alt" style="margin-left:auto;color:var(--text-muted)"></i>
+    </a>
+
+    <!-- Mobile Money -->
+    <div style="padding:14px 16px;border:1px solid var(--border);border-radius:12px;margin-bottom:10px">
+      <div style="font-weight:700;font-size:13px;margin-bottom:8px"><i class="fa-solid fa-mobile-screen" style="color:#f59e0b"></i> Mobile Money (Orange / MTN)</div>
+      <div style="font-size:12px;color:var(--text-muted);line-height:1.7">
+        Envoyez <strong>{{ facture.montant_ttc|floatformat:0 }} FCFA</strong> au numéro de QUANTIS CI TELECOM.<br>
+        Indiquez la référence <strong>{{ facture.reference }}</strong> comme motif.<br>
+        Contactez-nous ensuite pour confirmation.
+      </div>
+    </div>
+
+    <!-- Virement / Chèque -->
+    <div style="padding:14px 16px;border:1px solid var(--border);border-radius:12px;margin-bottom:20px">
+      <div style="font-weight:700;font-size:13px;margin-bottom:8px"><i class="fa-solid fa-building-columns" style="color:#2563eb"></i> Virement bancaire / Chèque</div>
+      <div style="font-size:12px;color:var(--text-muted);line-height:1.7">
+        Contactez votre gestionnaire QUANTIS CI TELECOM pour les coordonnées bancaires.<br>
+        Référence à mentionner : <strong>{{ facture.reference }}</strong>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px">
+      <button onclick="document.getElementById('modal-paiement-{{ facture.pk }}').style.display='none'"
+        class="btn btn-secondary" style="flex:1">Fermer</button>
+      <a href="{% url 'web:facture-print' pk=facture.pk %}" target="_blank"
+        class="btn btn-ghost" style="flex:1;text-align:center">
+        <i class="fa-solid fa-file-pdf"></i> Télécharger la facture
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

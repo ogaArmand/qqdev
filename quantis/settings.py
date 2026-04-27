@@ -8,6 +8,8 @@ from decouple import config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+WAVE_PHONE_NUMBER = config('WAVE_PHONE_NUMBER', default='')
+
 # ── Sécurité ────────────────────────────────────────────────────────────────
 SECRET_KEY = config('SECRET_KEY', default='dev-secret-key-quantis-changez-en-prod')
 DEBUG       = config('DEBUG', default=True, cast=bool)
@@ -67,10 +69,13 @@ TEMPLATES = [
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
-                'django.template.context_processors.debug',
+               'django.template.context_processors.debug',
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                # QUANTIS — Habilitations et compteurs de navigation
+                'apps.accounts.context_processors.permissions_context',
+                'apps.accounts.context_processors.navigation_context',
             ],
         },
     },

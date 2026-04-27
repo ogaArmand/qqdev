@@ -1,14 +1,26 @@
+"""
+QUANTIS CI TELECOM — Stock Views v2
+Nouvelles fonctionnalités :
+  - StockDashboardView : alertes seuil + réservations actives
+  - ReservationListView / AnnulerView
+  - SortieStockMissionView : sortie automatique au démarrage mission
+  - StockInstallabiliteDashboardView : analyse portefeuille vs stock
+"""
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views import View
 from django.shortcuts import render, redirect, get_object_or_404
-from django.db.models import Q, Count
-from django.http import JsonResponse
+from django.db.models import Q, Count, Sum
 from django.contrib import messages
-from .models import CategorieEquipement, Equipement, MouvementStock, ReservationEquipement
+from django.http import JsonResponse
+from .models import (
+    CategorieEquipement, Equipement, MouvementStock, ReservationEquipement
+)
+from apps.accounts.permissions import check_permission
 
 
 class StockDashboardView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'stock', 'read')
         cats     = CategorieEquipement.objects.filter(active=True)
         total    = Equipement.objects.count()
         dispo    = Equipement.objects.filter(statut=Equipement.DISPONIBLE).count()
@@ -16,14 +28,22 @@ class StockDashboardView(LoginRequiredMixin, View):
         reserves = Equipement.objects.filter(statut=Equipement.RESERVE).count()
         sav      = Equipement.objects.filter(statut=Equipement.SAV).count()
         alertes  = [c for c in cats if c.stock_faible]
+
         derniers_mvts = MouvementStock.objects.select_related(
-            'equipement', 'client', 'realise_par').order_by('-date_mouvement')[:15]
+            'equipement', 'client', 'realise_par'
+        ).order_by('-date_mouvement', '-created_at')[:15]
+
         reservations_actives = ReservationEquipement.objects.filter(
             statut__in=[ReservationEquipement.EN_ATTENTE, ReservationEquipement.CONFIRMEE]
-        ).select_related('client', 'installation', 'equipement').order_by('-created_at')[:10]
+        ).select_related('client', 'installation', 'equipement').order_by('-created_at')
 
-        # ── Analyse installabilité ──────────────────────────────
         analyse = _analyser_installabilite()
+
+        # BCs brouillons auto en attente de validation
+        from apps.finance.models import BonCommande
+        bcs_auto = BonCommande.objects.filter(
+            statut=BonCommande.BROUILLON, genere_auto=True
+        ).count()
 
         return render(request, 'web/stock/dashboard.html', {
             'categories':           cats,
@@ -36,74 +56,197 @@ class StockDashboardView(LoginRequiredMixin, View):
             'mouvements':           derniers_mvts,
             'reservations_actives': reservations_actives,
             'analyse':              analyse,
+            'bcs_auto':             bcs_auto,
         })
+
+
+def _get_categorie_pour_offre(offre_nom, offre_type=''):
+    """
+    Détermine la catégorie d'équipement requise pour une offre.
+    Se base sur le type_offre (VSAT_STD, STARLINK…) puis sur le nom.
+    """
+    offre_nom_lower  = (offre_nom or '').lower()
+    offre_type_lower = (offre_type or '').lower()
+
+    # Priorité au type_offre
+    if 'starlink' in offre_type_lower:
+        return CategorieEquipement.objects.filter(
+            type_tech=CategorieEquipement.STARLINK, active=True).first()
+    if 'vsat' in offre_type_lower:
+        return CategorieEquipement.objects.filter(
+            type_tech=CategorieEquipement.VSAT, active=True).first()
+
+    # Fallback sur le nom de l'offre
+    if 'starlink' in offre_nom_lower:
+        return CategorieEquipement.objects.filter(
+            type_tech=CategorieEquipement.STARLINK, active=True).first()
+    if any(k in offre_nom_lower for k in ['vsat', 'satellite', 'ku', 'ka', 'c-band', 'idirect', 'hughes']):
+        return CategorieEquipement.objects.filter(
+            type_tech=CategorieEquipement.VSAT, active=True).first()
+
+    # Fallback : première catégorie active
+    return CategorieEquipement.objects.filter(active=True).first()
 
 
 def _analyser_installabilite():
     """
-    En fonction du portefeuille clients en attente d'installation
-    et du stock disponible, calcule :
-    - Combien de clients peuvent être installés maintenant
-    - Quels équipements manquent pour installer tous les clients
+    Analyse réelle portefeuille vs stock :
+    Pour chaque installation planifiée, détermine la catégorie d'équipement
+    requise via l'offre souscrite, puis vérifie le stock disponible.
+    Résultat précis même si aucune réservation n'a encore été créée.
     """
     from apps.operations.models import Installation
-    from apps.clients.models import Client
 
-    # Clients avec installation planifiée / en cours
     installations_en_attente = Installation.objects.filter(
         statut__in=['planifiee', 'en_cours']
-    ).select_related('client').prefetch_related('equipements')
+    ).select_related('client', 'contrat__offre')
 
     nb_en_attente = installations_en_attente.count()
 
-    # Stock disponible par catégorie
-    stock_par_cat = {}
-    for cat in CategorieEquipement.objects.filter(active=True):
-        stock_par_cat[str(cat.pk)] = {
-            'nom': cat.nom,
-            'disponible': cat.stock_disponible,
-            'alerte': cat.stock_alerte,
-            'besoin': 0,
-            'manque': 0,
+    if nb_en_attente == 0:
+        return {
+            'nb_en_attente': 0,
+            'clients_installables': 0,
+            'besoins_commande': [],
+            'stock_par_cat': [],
+            'manque_total': 0,
+            'detail_clients': [],
         }
 
-    # Calculer les besoins (1 équipement par catégorie par installation)
-    for inst in installations_en_attente:
-        for eq in inst.equipements.all():
-            cid = str(eq.categorie_id)
-            if cid in stock_par_cat:
-                stock_par_cat[cid]['besoin'] += 1
+    # Compter les besoins par catégorie
+    besoins_par_cat = {}  # {categorie_id: {'cat': cat, 'besoin': n}}
+    detail_clients  = []
 
-    # Calculer les manques
-    besoins_commande = []
-    clients_installables = nb_en_attente  # optimiste, on va déduire
-    for cid, data in stock_par_cat.items():
-        if data['besoin'] > 0:
-            manque = max(0, data['besoin'] - data['disponible'])
-            data['manque'] = manque
-            if manque > 0:
-                besoins_commande.append({
-                    'categorie': data['nom'],
-                    'disponible': data['disponible'],
-                    'besoin': data['besoin'],
-                    'manque': manque,
-                })
-                # Réduire le nombre installable selon le stock dispo
-                if data['disponible'] == 0:
-                    clients_installables = 0
-                else:
-                    clients_installables = min(clients_installables, data['disponible'])
+    for inst in installations_en_attente:
+        # Récupérer l'offre
+        contrat    = inst.contrat
+        offre_nom  = inst.offre_nom or ''
+        offre_type = ''
+        if contrat and contrat.offre:
+            offre_nom  = offre_nom or contrat.offre.nom
+            offre_type = contrat.offre.type_offre
+        elif contrat:
+            offre_nom = offre_nom or contrat.offre_nom or ''
+
+        # Déterminer la catégorie requise
+        cat = _get_categorie_pour_offre(offre_nom, offre_type)
+
+        # Si aucune catégorie détectée → prendre la première catégorie active
+        # (on ne peut pas ignorer l'installation : elle a besoin d'équipement)
+        if cat is None:
+            cat = CategorieEquipement.objects.filter(active=True).order_by('ordre').first()
+
+        detail_clients.append({
+            'client':      inst.client.raison_sociale,
+            'reference':   inst.reference,
+            'offre':       offre_nom or '(offre non renseignée)',
+            'categorie':   cat.nom if cat else '—',
+            'installable': False,  # mis à jour après
+        })
+
+        if cat:
+            cid = str(cat.pk)
+            if cid not in besoins_par_cat:
+                besoins_par_cat[cid] = {'cat': cat, 'besoin': 0}
+            besoins_par_cat[cid]['besoin'] += 1
+        else:
+            # Aucune catégorie du tout en base → forcer besoin non satisfait
+            detail_clients[-1]['installable'] = False
+
+    # Si aucun besoin calculé (pas de catégorie en base) → non installables
+    if not besoins_par_cat and nb_en_attente > 0:
+        return {
+            'nb_en_attente':        nb_en_attente,
+            'clients_installables': 0,
+            'besoins_commande':     [{'categorie': 'Équipements (catégories non configurées)',
+                                      'disponible': 0, 'besoin': nb_en_attente, 'manque': nb_en_attente}],
+            'stock_par_cat':        [],
+            'manque_total':         nb_en_attente,
+            'detail_clients':       detail_clients,
+        }
+
+    # Calculer stock disponible vs besoins
+    besoins_commande    = []
+    stock_par_cat       = []
+    clients_installables = nb_en_attente
+
+    for cid, data in besoins_par_cat.items():
+        cat    = data['cat']
+        besoin = data['besoin']
+        dispo  = cat.stock_disponible  # uniquement DISPONIBLE (pas réservé)
+        manque = max(0, besoin - dispo)
+
+        stock_par_cat.append({
+            'nom':        cat.nom,
+            'disponible': dispo,
+            'besoin':     besoin,
+            'manque':     manque,
+        })
+
+        if manque > 0:
+            besoins_commande.append({
+                'categorie':  cat.nom,
+                'disponible': dispo,
+                'besoin':     besoin,
+                'manque':     manque,
+            })
+            if dispo == 0:
+                clients_installables = 0
+            else:
+                clients_installables = min(clients_installables, dispo)
+
+    # Mettre à jour le détail clients (installable si stock >= besoin pour sa catégorie)
+    for detail in detail_clients:
+        for s in stock_par_cat:
+            if s['nom'] == detail['categorie']:
+                detail['installable'] = s['manque'] == 0
+                break
 
     return {
-        'nb_en_attente':       nb_en_attente,
-        'clients_installables': clients_installables,
-        'besoins_commande':    besoins_commande,
-        'stock_par_cat':       [v for v in stock_par_cat.values() if v['besoin'] > 0],
+        'nb_en_attente':        nb_en_attente,
+        'clients_installables': max(0, clients_installables),
+        'besoins_commande':     besoins_commande,
+        'stock_par_cat':        stock_par_cat,
+        'manque_total':         sum(b['manque'] for b in besoins_commande),
+        'detail_clients':       detail_clients,
     }
+
+
+class StockInstallabiliteDashboardView(LoginRequiredMixin, View):
+    """Tableau de bord : combien de clients peut-on installer ? Que commander ?"""
+    def get(self, request):
+        check_permission(request.user, 'stock', 'read')
+        analyse  = _analyser_installabilite()
+        alertes  = [c for c in CategorieEquipement.objects.filter(active=True) if c.stock_faible]
+        from apps.finance.models import BonCommande
+        bcs_auto = BonCommande.objects.filter(
+            statut=BonCommande.BROUILLON, genere_auto=True
+        ).select_related().order_by('-created_at')
+        return render(request, 'web/stock/installabilite.html', {
+            'analyse': analyse,
+            'alertes': alertes,
+            'bcs_auto': bcs_auto,
+        })
+
+    def post(self, request):
+        """Générer les BCs brouillons pour tous les équipements manquants."""
+        check_permission(request.user, 'stock', 'write')
+        nb = 0
+        for cat in CategorieEquipement.objects.filter(active=True):
+            if cat.stock_faible:
+                bc = cat.verifier_et_proposer_bc()
+                if bc:
+                    nb += 1
+        if nb:
+            messages.success(request, f'{nb} bon(s) de commande brouillon(s) créé(s).')
+        else:
+            messages.info(request, 'Aucun bon de commande à créer (tous déjà existants).')
+        return redirect('web:stock-installabilite')
 
 
 class EquipementListView(LoginRequiredMixin, View):
     def get(self, request):
+        check_permission(request.user, 'stock', 'read')
         qs  = Equipement.objects.select_related('categorie', 'client').all()
         q   = request.GET.get('q', '')
         cat = request.GET.get('categorie', '')
@@ -117,8 +260,8 @@ class EquipementListView(LoginRequiredMixin, View):
         if st:
             qs = qs.filter(statut=st)
         return render(request, 'web/stock/list.html', {
-            'equipements':   qs,
-            'categories':    CategorieEquipement.objects.all(),
+            'equipements':    qs,
+            'categories':     CategorieEquipement.objects.filter(active=True),
             'statut_choices': Equipement.STATUT_CHOICES,
             'q': q, 'cat_filter': cat, 'statut_filter': st,
         })
@@ -126,14 +269,14 @@ class EquipementListView(LoginRequiredMixin, View):
 
 class EquipementCreateView(LoginRequiredMixin, View):
     def get(self, request):
-        from apps.finance.models import Tiers
+        check_permission(request.user, 'stock', 'write')
         return render(request, 'web/stock/form.html', {
-            'categories':    CategorieEquipement.objects.filter(active=True),
+            'categories':     CategorieEquipement.objects.filter(active=True),
             'statut_choices': Equipement.STATUT_CHOICES,
-            'fournisseurs':  Tiers.objects.filter(type_tiers='fournisseur', actif=True),
         })
 
     def post(self, request):
+        check_permission(request.user, 'stock', 'write')
         from decimal import Decimal
         p = request.POST
         try:
@@ -147,7 +290,6 @@ class EquipementCreateView(LoginRequiredMixin, View):
                 emplacement       = p.get('emplacement', ''),
                 date_achat        = p.get('date_achat') or None,
                 prix_achat_ht     = Decimal(p['prix_achat_ht']) if p.get('prix_achat_ht') else None,
-                fournisseur_tiers_id = p.get('fournisseur_tiers') or None,
                 fournisseur       = p.get('fournisseur', ''),
                 date_fin_garantie = p.get('date_fin_garantie') or None,
                 notes             = p.get('notes', ''),
@@ -157,20 +299,18 @@ class EquipementCreateView(LoginRequiredMixin, View):
             return redirect('web:stock-list')
         except Exception as e:
             messages.error(request, f'Erreur : {e}')
-            from apps.finance.models import Tiers
             return render(request, 'web/stock/form.html', {
-                'categories':    CategorieEquipement.objects.filter(active=True),
+                'categories':     CategorieEquipement.objects.filter(active=True),
                 'statut_choices': Equipement.STATUT_CHOICES,
-                'fournisseurs':  Tiers.objects.filter(type_tiers='fournisseur', actif=True),
                 'post': p,
             })
 
 
 class EquipementDetailView(LoginRequiredMixin, View):
     def get(self, request, pk):
+        check_permission(request.user, 'stock', 'read')
         eq = get_object_or_404(
-            Equipement.objects.select_related('categorie', 'client', 'fournisseur_tiers'),
-            pk=pk)
+            Equipement.objects.select_related('categorie', 'client'), pk=pk)
         return render(request, 'web/stock/detail.html', {
             'equipement': eq,
             'mouvements': eq.mouvements.select_related('client', 'realise_par').all(),
@@ -180,22 +320,19 @@ class EquipementDetailView(LoginRequiredMixin, View):
 
 class EquipementUpdateView(LoginRequiredMixin, View):
     def get(self, request, pk):
-        from apps.finance.models import Tiers
+        check_permission(request.user, 'stock', 'write')
         eq = get_object_or_404(Equipement, pk=pk)
         return render(request, 'web/stock/form.html', {
-            'equipement':    eq,
-            'categories':    CategorieEquipement.objects.filter(active=True),
+            'equipement':     eq,
+            'categories':     CategorieEquipement.objects.filter(active=True),
             'statut_choices': Equipement.STATUT_CHOICES,
-            'fournisseurs':  Tiers.objects.filter(type_tiers='fournisseur', actif=True),
         })
 
     def post(self, request, pk):
+        check_permission(request.user, 'stock', 'write')
         eq = get_object_or_404(Equipement, pk=pk)
-        p  = request.POST
         for f in ['designation', 'marque', 'modele', 'statut', 'emplacement', 'notes', 'fournisseur']:
-            setattr(eq, f, p.get(f, getattr(eq, f)))
-        if p.get('fournisseur_tiers'):
-            eq.fournisseur_tiers_id = p['fournisseur_tiers']
+            setattr(eq, f, request.POST.get(f, getattr(eq, f)))
         eq.save()
         messages.success(request, 'Équipement mis à jour.')
         return redirect('web:stock-detail', pk=eq.pk)
@@ -203,6 +340,7 @@ class EquipementUpdateView(LoginRequiredMixin, View):
 
 class MouvementCreateView(LoginRequiredMixin, View):
     def post(self, request):
+        check_permission(request.user, 'stock', 'write')
         from datetime import date as dt
         p  = request.POST
         eq = get_object_or_404(Equipement, pk=p['equipement'])
@@ -215,111 +353,82 @@ class MouvementCreateView(LoginRequiredMixin, View):
             notes          = p.get('notes', ''),
             realise_par    = request.user,
         )
-        # Le save() du mouvement gère la MAJ statut équipement
         messages.success(request, 'Mouvement enregistré.')
         return redirect('web:stock-detail', pk=eq.pk)
 
 
+# ══════════════════════════════════════════════
+# RÉSERVATIONS
+# ══════════════════════════════════════════════
+
 class ReservationListView(LoginRequiredMixin, View):
-    """Liste de toutes les réservations actives."""
     def get(self, request):
+        check_permission(request.user, 'stock', 'read')
         qs = ReservationEquipement.objects.select_related(
-            'equipement', 'client', 'installation'
-        ).filter(statut__in=[ReservationEquipement.EN_ATTENTE, ReservationEquipement.CONFIRMEE])
+            'equipement__categorie', 'client', 'installation'
+        ).filter(
+            statut__in=[ReservationEquipement.EN_ATTENTE, ReservationEquipement.CONFIRMEE]
+        ).order_by('-created_at')
         return render(request, 'web/stock/reservations.html', {'reservations': qs})
 
 
-class ReservationCreateView(LoginRequiredMixin, View):
-    """
-    Créer une réservation manuelle ou depuis l'installation.
-    La réservation automatique est déclenchée depuis operations/views.py.
-    """
-    def post(self, request):
-        from apps.operations.models import Installation
-        from apps.clients.models import Client
-        p = request.POST
-        equip_id    = p.get('equipement')
-        install_id  = p.get('installation')
-        client_id   = p.get('client')
-        try:
-            equipement   = Equipement.objects.get(pk=equip_id, statut=Equipement.DISPONIBLE)
-            installation = Installation.objects.get(pk=install_id)
-            client       = Client.objects.get(pk=client_id)
-            reservation  = ReservationEquipement.objects.create(
-                equipement=equipement, installation=installation,
-                client=client, cree_par=request.user, notes=p.get('notes', ''),
-            )
-            reservation.confirmer()  # Passe l'équipement en RESERVE
-            messages.success(request, f'Équipement {equipement.reference} réservé pour {client.raison_sociale}.')
-        except Equipement.DoesNotExist:
-            messages.error(request, 'Équipement non disponible ou introuvable.')
-        except Exception as e:
-            messages.error(request, f'Erreur : {e}')
-        return redirect('web:stock-dashboard')
+class ReservationConfirmerView(LoginRequiredMixin, View):
+    def post(self, request, pk):
+        check_permission(request.user, 'stock', 'write')
+        reservation = get_object_or_404(ReservationEquipement, pk=pk)
+        reservation.confirmer()
+        messages.success(request,
+            f'Équipement {reservation.equipement.reference} réservé pour '
+            f'{reservation.client.raison_sociale}.')
+        return redirect('web:stock-reservations')
 
 
 class ReservationAnnulerView(LoginRequiredMixin, View):
     def post(self, request, pk):
+        check_permission(request.user, 'stock', 'write')
         reservation = get_object_or_404(ReservationEquipement, pk=pk)
         reservation.annuler()
-        messages.success(request, 'Réservation annulée. Équipement remis en disponible.')
-        return redirect('web:stock-dashboard')
+        messages.success(request, 'Réservation annulée. Équipement remis disponible.')
+        return redirect('web:stock-reservations')
 
 
-class DeclenchemntSortieStockMissionView(LoginRequiredMixin, View):
+class SortieStockMissionView(LoginRequiredMixin, View):
     """
-    Déclenche la sortie de stock pour toutes les réservations confirmées
-    liées à une mission (appelé quand la mission passe en EN_COURS).
+    Déclenche la sortie de stock pour toutes les réservations
+    liées à une mission. Appelé quand la mission passe EN_COURS.
     """
     def post(self, request, mission_pk):
+        check_permission(request.user, 'stock', 'write')
         from apps.operations.models import OrdreMission
         mission = get_object_or_404(OrdreMission, pk=mission_pk)
+
         if not mission.installation:
             messages.warning(request, 'Cette mission n\'est pas liée à une installation.')
             return redirect('web:mission-detail', pk=mission_pk)
 
         reservations = ReservationEquipement.objects.filter(
-            installation=mission.installation,
-            statut__in=[ReservationEquipement.EN_ATTENTE, ReservationEquipement.CONFIRMEE]
+            installation = mission.installation,
+            statut__in   = [
+                ReservationEquipement.EN_ATTENTE,
+                ReservationEquipement.CONFIRMEE
+            ]
         )
-        nb_sorties = 0
+
+        nb = 0
         for res in reservations:
             res.consommer(mission=mission, realise_par=request.user)
-            nb_sorties += 1
+            nb += 1
 
-        if nb_sorties:
+        if nb:
             messages.success(request,
-                f'{nb_sorties} sortie(s) de stock effectuée(s) automatiquement.')
+                f'{nb} sortie(s) de stock effectuée(s) automatiquement.')
         else:
-            messages.info(request, 'Aucune réservation active pour cette installation.')
+            messages.info(request,
+                'Aucune réservation active pour cette installation.')
+
+        # Mettre à jour le statut de la mission
+        mission.statut = OrdreMission.EN_COURS
+        from django.utils import timezone
+        mission.date_realisee = None
+        mission.save(update_fields=['statut'])
         return redirect('web:mission-detail', pk=mission_pk)
-
-
-class StockInstallabiliteDashboardView(LoginRequiredMixin, View):
-    """
-    Tableau de bord : combien de clients peut-on installer ?
-    Quels équipements commander pour les installer tous ?
-    """
-    def get(self, request):
-        analyse = _analyser_installabilite()
-        cats    = CategorieEquipement.objects.filter(active=True)
-        alertes = [c for c in cats if c.stock_faible]
-        return render(request, 'web/stock/installabilite.html', {
-            'analyse': analyse,
-            'alertes': alertes,
-        })
-
-    def post(self, request):
-        """Génère les BCs brouillons pour tous les équipements manquants."""
-        cats_crees = []
-        for cat in CategorieEquipement.objects.filter(active=True):
-            if cat.stock_faible:
-                bc = cat.verifier_et_proposer_bc()
-                if bc:
-                    cats_crees.append(f"{cat.nom} → BC {bc.reference}")
-        if cats_crees:
-            messages.success(request,
-                f"Bons de commande brouillons créés : {', '.join(cats_crees)}")
-        else:
-            messages.info(request, 'Aucun bon de commande à créer.')
-        return redirect('web:stock-installabilite')
